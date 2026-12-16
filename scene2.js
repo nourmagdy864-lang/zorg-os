@@ -117,9 +117,9 @@ function station(id,e){
   const pos=POS[id], [sx,sy]=iso(pos.x,pos.y);
   const front=(pos.x+pos.y)>0.2;
   let s='<g class="station'+(front?' front':' back')+'" data-id="'+id+'" data-room="'+(e.room||'a')+'" transform="translate('+sx.toFixed(1)+','+sy.toFixed(1)+')">';
-  s+='<g class="seatwrap"><g class="chair">'+chair()+'</g><g class="seat" transform="translate(0,-56)">'+seated(e)+'</g></g>';
+  s+='<g class="seatwrap"><g class="chair">'+chair()+'</g><g class="seat" transform="translate(0,-52)">'+seated(e)+'</g></g>';
   s+=desk(pos.kind);
-  s+='<g class="arms" transform="translate(0,-56)">'+armsSeated(e)+'</g>';
+  s+='<g class="arms" transform="translate(0,-52)">'+armsSeated(e)+'</g>';
   s+='<g class="emp" data-id="'+id+'" tabindex="0" role="button" aria-label="'+e.first+' — '+e.role+'">';
   s+='<circle class="ring" cx="0" cy="-40" r="30"/><circle class="hit" cx="0" cy="-40" r="30"/></g>';
   s+='<g class="chip" transform="translate(0,-96)" opacity="0"><rect x="-15" y="-7.5" width="30" height="15" rx="7.5" fill="rgba(10,12,14,.92)" stroke="rgba(232,164,95,.5)" stroke-width=".7"/>'+
@@ -182,6 +182,19 @@ function mount(host, castData){
   s+='</svg>';
 
   host.innerHTML=s;
+  const defs=host.querySelector('defs');
+  if(defs){
+    let g='';
+    cast.forEach(e=>{
+      const c=e.shirt, dark=shade(c,-0.34), lite=shade(c,0.16);
+      g+='<linearGradient id="sh-'+e.id+'" x1="0" y1="0" x2="1" y2="0.35">'+
+         '<stop offset="0" stop-color="'+dark+'"/><stop offset=".55" stop-color="'+c+'"/><stop offset="1" stop-color="'+lite+'"/></linearGradient>';
+      const sd=shade(c,-0.22), sl=shade(c,0.06);
+      g+='<linearGradient id="sl-'+e.id+'" x1="0" y1="0" x2="1" y2="0.35">'+
+         '<stop offset="0" stop-color="'+sd+'"/><stop offset=".6" stop-color="'+sd+'"/><stop offset="1" stop-color="'+sl+'"/></linearGradient>';
+    });
+    defs.insertAdjacentHTML('beforeend',g);
+  }
   svg=host.querySelector('svg');
   walkLayer=host.querySelector('#walkLayer');
   ORDER.forEach(id=>{ stations[id]=svg.querySelector('.station[data-id="'+id+'"]'); });
@@ -195,6 +208,14 @@ function mount(host, castData){
   raf=requestAnimationFrame(loop);
 }
 
+function shade(hex,amt){
+  const h=hex.replace('#',''); const n=parseInt(h.length===3?h.split('').map(c=>c+c).join(''):h,16);
+  let r=(n>>16)&255, g=(n>>8)&255, b=n&255;
+  r=Math.max(0,Math.min(255,Math.round(r+(amt<0?r:255-r)*amt)));
+  g=Math.max(0,Math.min(255,Math.round(g+(amt<0?g:255-g)*amt)));
+  b=Math.max(0,Math.min(255,Math.round(b+(amt<0?b:255-b)*amt)));
+  return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
+}
 function setRoom(r){
   currentRoom=r||'a';
   if(svg) svg.setAttribute('data-room',currentRoom);
@@ -258,8 +279,8 @@ function loop(now){
     const fast=s.status==='working';
     const spd=fast?6.4:1.7, amp=fast?5.2:1.4;
     const ar=st.querySelector('.arm-r'), al=st.querySelector('.arm-l'), hd=st.querySelector('.hd');
-    if(ar) ar.setAttribute('transform','rotate('+(Math.sin(t*spd+i)*amp*0.6).toFixed(2)+' 6.6 5.4)');
-    if(al) al.setAttribute('transform','rotate('+(-Math.sin(t*spd+i)*amp*0.6).toFixed(2)+' -6.6 5.4)');
+    if(ar) ar.setAttribute('transform','rotate('+(Math.sin(t*spd+i)*amp*0.5).toFixed(2)+' 7.8 4)');
+    if(al) al.setAttribute('transform','rotate('+(-Math.sin(t*spd+i)*amp*0.5).toFixed(2)+' -7.8 4)');
     if(hd){
       const turn=Math.sin(t*0.42+i*2.1)*(fast?2.4:3.4);
       hd.setAttribute('transform','translate(0,'+(Math.sin(t*1.3+i*1.7)*(fast?0.5:0.3)).toFixed(2)+') rotate('+turn.toFixed(2)+' 0 8)');
