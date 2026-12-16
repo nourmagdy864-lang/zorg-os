@@ -6,16 +6,24 @@ const {box,P,iso,flat,plant,seated,standing}=B;
 
 /* where each role sits (tile coords) */
 const POS={
+  /* room a — الاستوديو */
   pm:  {x:-1.55,y:-1.15,kind:'pm'},
   ui:  {x: 0.00,y:-1.60,kind:'ui'},
   copy:{x: 1.58,y:-1.15,kind:'copy'},
   dev: {x:-1.00,y: 0.95,kind:'dev'},
-  mkt: {x: 1.15,y: 1.20,kind:'mkt'}
+  mkt: {x: 1.15,y: 1.20,kind:'mkt'},
+  /* room b — المحتوى */
+  social: {x:-1.55,y:-1.15,kind:'copy'},
+  replies:{x: 0.00,y:-1.60,kind:'pm'},
+  images: {x: 1.58,y:-1.15,kind:'ui'},
+  video:  {x:-1.60,y: 1.00,kind:'copy'},
+  auto:   {x: 0.15,y: 1.25,kind:'dev'},
+  web:    {x: 1.90,y: 0.95,kind:'dev'}
 };
-const ORDER=['pm','ui','copy','dev','mkt'];
+const ORDER=['pm','ui','copy','dev','mkt','social','replies','images','video','auto','web'];
 const COFFEE={x:1.74,y:-1.80};
 
-let cast=[], stations={}, svg=null, walkLayer=null, states={}, raf=null, nextWalk=0;
+let cast=[], stations={}, svg=null, walkLayer=null, states={}, raf=null, nextWalk=0, currentRoom='a';
 
 /* ---------- furniture (local coordinates: 0,0 = the desk spot) ---------- */
 const TW=44, TH=22;
@@ -102,7 +110,7 @@ function wallBoard(){
 function station(id,e){
   const pos=POS[id], [sx,sy]=iso(pos.x,pos.y);
   const front=(pos.x+pos.y)>0.2;
-  let s='<g class="station'+(front?' front':' back')+'" data-id="'+id+'" transform="translate('+sx.toFixed(1)+','+sy.toFixed(1)+')">';
+  let s='<g class="station'+(front?' front':' back')+'" data-id="'+id+'" data-room="'+(e.room||'a')+'" transform="translate('+sx.toFixed(1)+','+sy.toFixed(1)+')">';
   s+='<g class="seatwrap"><g class="chair">'+chair()+'</g><g class="seat">'+seated(e)+'</g></g>';
   s+=desk(pos.kind);
   s+='<g class="emp" data-id="'+id+'" tabindex="0" role="button" aria-label="'+e.first+' — '+e.role+'">';
@@ -151,6 +159,7 @@ function mount(host, castData){
   svg=host.querySelector('svg');
   walkLayer=host.querySelector('#walkLayer');
   ORDER.forEach(id=>{ stations[id]=svg.querySelector('.station[data-id="'+id+'"]'); });
+  setRoom(currentRoom);
   svg.querySelectorAll('.emp').forEach(g=>{
     g.addEventListener('click',()=>{ host.dispatchEvent(new CustomEvent('pick',{detail:g.dataset.id,bubbles:true})); });
     g.addEventListener('keydown',ev=>{ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); host.dispatchEvent(new CustomEvent('pick',{detail:g.dataset.id,bubbles:true})); } });
@@ -160,6 +169,10 @@ function mount(host, castData){
   raf=requestAnimationFrame(loop);
 }
 
+function setRoom(r){
+  currentRoom=r||'a';
+  if(svg) svg.setAttribute('data-room',currentRoom);
+}
 function clock(){
   const now=new Date();
   const m=svg.querySelector('.clk-m'), h=svg.querySelector('.clk-h');
@@ -239,5 +252,5 @@ function loop(now){
   raf=requestAnimationFrame(loop);
 }
 
-window.Scene={mount,setStates,walk,POS,COFFEE};
+window.Scene={mount,setStates,setRoom,walk,POS,COFFEE,ORDER};
 })();

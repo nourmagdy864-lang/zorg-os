@@ -2,28 +2,65 @@
 (function(){
 'use strict';
 
-/* ---------------- cast: one desk, one model ---------------- */
+/* ---------------- cast: one desk, one model, two rooms ---------------- */
 const CAST=[
-  {id:'pm',first:'مريم',name:'مريم عبد الرحمن',role:'مدير المشاريع',provider:'gemini',model:'gemini-2.5-flash',
+  {id:'pm',room:'a',first:'مريم',name:'مريم عبد الرحمن',role:'مديرة مشاريع',provider:'gemini',model:'gemini-2.5-flash',
    skin:'#E7C0A0',skinShade:'#D8A98A',hair:'#3B2A20',style:'bun',shirt:'#B4874F',trousers:'#2A2723',
-   craft:'تاخد أي بريف، تفككه لمهام واضحة، وتوزعه على الفريق (مصمم واجهات، كاتب محتوى، مطوّر، مسوّق)، وتكتب خطة تنفيذ بمواعيد.',
-   chips:['قسّم شغل موقع مطعم على الفريق','خطة تنفيذ لهوية كافيه جديد','خطة تسليم مشروع في أسبوع']},
-  {id:'ui',first:'يوسف',name:'يوسف شاكر',role:'مصمم واجهات',provider:'gemini',model:'gemini-2.5-flash',
+   note:'بتفكك البريف وتوزّعه على الفريق كله، وبتراجع التسليم.',
+   craft:'تاخد أي بريف، تفككه لمهام واضحة، وتوزعه على الفريق (مصمم، كاتب، مطوّر، سوشيال، ردود، صور، فيديو، أوتوميشن، مواقع)، وتكتب خطة تنفيذ بمواعيد.',
+   chips:['قسّم شغل موقع مطعم على الفريق','خطة تنفيذ لهوية كافيه جديد','قسّم إطلاق منتج على الفريق']},
+  {id:'ui',room:'a',first:'يوسف',name:'يوسف شاكر',role:'مصمم واجهات',provider:'gemini',model:'gemini-2.5-flash',
    skin:'#D9AC85',skinShade:'#C4936C',hair:'#241A14',style:'short',glasses:true,shirt:'#7FA9A0',trousers:'#26292B',
+   note:'بيسلّم شاشة HTML حقيقية تفتح لوحدها.',
    craft:'تعمل شاشات ويب موبايل (390px) بـ HTML و CSS inline. شغلك لازم يبان حقيقي: هيدر، محتوى، أزرار، ألوان وخطوط عربية.',
    chips:['شاشة منيو لمطعم سمك','صفحة حجز لكافيه','شاشة رئيسية لتطبيق كاشير']},
-  {id:'copy',first:'سلمى',name:'سلمى فؤاد',role:'كاتبة محتوى',provider:'gemini',model:'gemini-2.5-flash-lite',
+  {id:'copy',room:'a',first:'سلمى',name:'سلمى فؤاد',role:'كاتبة محتوى',provider:'gemini',model:'gemini-2.5-flash-lite',
    skin:'#C99B74',skinShade:'#B0835F',hair:'#2B1F19',style:'bun',hijab:'#3E5B54',shirt:'#A98BA8',trousers:'#2A2723',
+   note:'نصوص جاهزة للنشر بلهجة مصرية.',
    craft:'تكتب نصوص عربية بلهجة مصرية للصفحات والإعلانات: عناوين، وصف، أزرار، كابشن سوشيال. نصوص جاهزة للنشر.',
    chips:['نصوص صفحة مطعم','كابشن إنستجرام لكافيه','نصوص إعلان ممول']},
-  {id:'dev',first:'كريم',name:'كريم منصور',role:'مطوّر',provider:'gemini',model:'gemini-2.5-flash',
+  {id:'dev',room:'a',first:'كريم',name:'كريم منصور',role:'مطوّر',provider:'gemini',model:'gemini-2.5-flash',
    skin:'#A9744E',skinShade:'#8F5F3E',hair:'#1E1712',style:'buzz',beard:true,shirt:'#6E7F9B',trousers:'#242629',
+   note:'كود HTML/CSS/JS شغال، مش وصف كود.',
    craft:'تكتب كود HTML/CSS/JS نضيف وشغال. لما تحتاج تعمل حاجة تفاعلية، اعملها كصفحة HTML كاملة صغيرة تشتغل لوحدها.',
    chips:['فورم حجز بسيط','بلوك أسعار للموقع','عدّاد للعروض']},
-  {id:'mkt',first:'هشام',name:'هشام لطفي',role:'مسوّق وباحث',provider:'gemini',model:'gemini-2.5-flash-lite',
+  {id:'mkt',room:'a',first:'هشام',name:'هشام لطفي',role:'باحث ومسوّق',provider:'gemini',model:'gemini-2.5-flash-lite',
    skin:'#EFCDB2',skinShade:'#DDB392',hair:'#33251C',style:'short',shirt:'#B4735A',trousers:'#2A2723',
+   note:'بحب وخطط كامبينات، من غير ما يدخل على حساباتك.',
    craft:'يبحث ويخطط كامبينات: الجمهور، الرسالة، الأصول، الميزانية، القياس.',
-   chips:['كامبين إطلاق لمطعم','خطة محتوى أسبوع','إعلان ممول لمشروع تصميم']}
+   chips:['كامبين إطلاق لمطعم','خطة محتوى أسبوع','إعلان ممول لمشروع تصميم']},
+
+  {id:'social',room:'b',first:'دينا',name:'دينا سامي',role:'سوشيال ميديا',provider:'gemini',model:'gemini-2.5-flash',
+   skin:'#E3B896',skinShade:'#D0A17C',hair:'#2A1D17',style:'curly',shirt:'#8E7BB0',trousers:'#2A2723',
+   note:'خطط وتقويم نشر. النشر نفسه محتاج ربط حساباتك.',
+   craft:'تعمل خطط سوشيال كاملة: تقويم نشر أسبوعي، فكرة كل بوست، الكابشن، الهوك، الهاشتاجات، ونوع الميديا المطلوب لكل يوم.',
+   chips:['خطة أسبوع لمطعم','تقويم إطلاق منتج','١٠ أفكار ريلز لكافيه']},
+  {id:'replies',room:'b',first:'طارق',name:'طارق عادل',role:'ردود ورسايل',provider:'gemini',model:'gemini-2.5-flash-lite',
+   skin:'#C99B74',skinShade:'#B0835F',hair:'#241A12',style:'short',beard:true,shirt:'#5F8A86',trousers:'#26292B',
+   note:'بيكتب الردود بس. مفيش إرسال ولا رد حقيقي من هنا.',
+   inputs:[{k:'msg',label:'رسالة العميل',ph:'الصق رسالة أو كومنت العميل هنا'},{k:'tone',label:'نبرة البراند',ph:'مثال: ودود ومختصر، مصري بسيط'}],
+   craft:'تكتب ردود جاهزة للنسخ على رسايل وكومنتات العملاء: رد على استفسار سعر، اعتذار عن تأخير، تحويل للواتساب، رد على تقييم سلبي.',
+   chips:['رد على استفسار سعر','اعتذار عن تأخير طلب','رد على كومنت سلبي']},
+  {id:'images',room:'b',first:'لجين',name:'لجين مراد',role:'صور وبرومبتات',provider:'gemini',model:'gemini-2.5-flash',
+   skin:'#EFCDB2',skinShade:'#DDB392',hair:'#3A2A20',style:'bun',shirt:'#C08A5E',trousers:'#2A2723',
+   note:'المفتاح الحالي نصي: بيسلّم برومبتات ومواصفات، مش صور مولّدة.',
+   craft:'تكتب برومبتات صور دقيقة جاهزة للتنفيذ (إنجليزي) مع وصف عربي، والمقاسات، والأسلوب البصري، وبدائل لو النتيجة مش عاجبة.',
+   chips:['برومبت صورة طبق رئيسي','برومبت بانر إعلان','برومبت هوية كافيه']},
+  {id:'video',room:'b',first:'أدهم',name:'أدهم نبيل',role:'فيديو وسكربتات',provider:'gemini',model:'gemini-2.5-flash',
+   skin:'#D9AC85',skinShade:'#C4936C',hair:'#1E1712',style:'short',glasses:true,shirt:'#7B8FA8',trousers:'#242629',
+   note:'سكربتات وستوري بورد. توليد الفيديو مش مربوط في النسخة دي.',
+   craft:'تكتب سكربتات فيديو قصير (ريلز/تيك توك): هوك في أول ٣ ثواني، مشاهد بتوقيت، كلام على الشاشة، وستوري بورد مكتوب.',
+   chips:['ريلز ١٥ ث لمطعم','إعلان ٣٠ ث','ستوري بورد فيديو تعريفي']},
+  {id:'auto',room:'b',first:'رامي',name:'رامي فتحي',role:'أوتوميشن',provider:'gemini',model:'gemini-2.5-flash',
+   skin:'#A9744E',skinShade:'#8F5F3E',hair:'#241A14',style:'buzz',shirt:'#6F8A6A',trousers:'#242629',
+   note:'سيناريوهات وخطوات تنفيذ. التشغيل الفعلي محتاج ربط الأدوات.',
+   craft:'تصمم سيناريوهات أوتوميشن: الخطوات بالترتيب، الأدوات المطلوبة، الحقول، متى يتبعت إيه، وإيه اللي يحصل لو فشل.',
+   chips:['أتمتة ردود واتساب','ربط فورم بحجز','تقرير أسبوعي أوتوماتيك']},
+  {id:'web',room:'b',first:'مي',name:'مي حسن',role:'مواقع وتطبيقات',provider:'gemini',model:'gemini-2.5-flash',
+   skin:'#E7C0A0',skinShade:'#D8A98A',hair:'#2B1F19',style:'bun',hijab:'#4A5F72',shirt:'#A8846A',trousers:'#2A2723',
+   note:'بتبني صفحة أو تطبيق صغير كملف HTML شغال.',
+   craft:'تبني صفحة كاملة أو تطبيق صغير (حاسبة، لستة، فورم) كملف HTML واحد بستايل inline وشغل JS بسيط، جاهز يفتح ويتجرب.',
+   chips:['صفحة هبوط لمشروع','حاسبة أسعار','لستة طلبات للمطبخ']}
 ];
 
 /* ---------------- provider registry ----------------
@@ -176,13 +213,21 @@ const OUT_SCHEMA={type:'OBJECT',properties:{
 const SPLIT_SCHEMA={type:'OBJECT',properties:{
   plan:{type:'STRING'},
   tasks:{type:'ARRAY',items:{type:'OBJECT',properties:{
-    who:{type:'STRING',enum:['ui','copy','dev','mkt']},
+    who:{type:'STRING',enum:['ui','copy','dev','mkt','social','replies','images','video','auto','web']},
     title:{type:'STRING'},brief:{type:'STRING'}
   },required:['who','title','brief']}}
 },required:['plan','tasks']};
 
+const EXTRA={
+  replies:'انت بتكتب ردود جاهزة للنسخ بس. متقولش أبدًا انك بعتت أو رديت على حد. لو الطلب انك تبعت فعلًا، قول بصراحة إن ده محتاج ربط حساب إنستجرام/واتساب من إعدادات المكتب، وده شغل تاني.',
+  images:'المزوّد المتاح نصي، فمفيش توليد صور. متقولش انك ولّدت صورة. سلّم برومبتات إنجليزي دقيقة (إضاءة، كادر، عدسة، ستايل) + وصف عربي + المقاسات + بديلين لو النتيجة مش عاجبة.',
+  video:'مفيش توليد فيديو. متقولش انك ولّدت فيديو. سلّم سكربت بتوقيتات، الهوك، الكلام على الشاشة، وستوري بورد مكتوب لكل مشهد.',
+  social:'سلّم تقويم نشر واضح (يوم/فكرة/كابشن/هاشتاجات/نوع الميديا). النشر نفسه مش من هنا، متدعيش انك نشرت.',
+  auto:'سلّم سيناريو مرقّم بالأدوات والحقول وشروط التشغيل والحل لو خطوة فشلت. التنفيذ الفعلي محتاج ربط الأدوات، قولها لو اتطلب تشغيل حقيقي.',
+  web:'حقل html لازم فيه صفحة كاملة تشتغل لوحدها وتعمل اللي اتطلب منها فعلاً (فورم، حاسبة، لستة) بجافاسكريبت بسيط.'
+};
 function systemFor(e){
-  const htmlRule=(e.id==='ui'||e.id==='dev')
+  const htmlRule=(e.id==='ui'||e.id==='dev'||e.id==='web')
     ? 'حقل html: صفحة HTML كاملة صغيرة (مقاس موبايل 390px) بستايل inline داخل <style>، عربي RTL، خط system-ui، ألوان هادية. لازم تفتح وتشتغل لوحدها من غير أي ملفات خارجية أو سكربت من النت.'
     : 'حقل html: سيبه فاضي "".';
   return [
@@ -191,13 +236,15 @@ function systemFor(e){
     'المطلوب منك بريف من صاحب المكتب. رجّع شغل نهائي جاهز للاستخدام، مش كلام عن الشغل ومش أسئلة.',
     'قواعد: عربي مصري بسيط في الكلام. حقل body: الشغل نفسه بصيغة ماركداون منظم (عناوين قصيرة، نقاط، تفاصيل قابلة للتنفيذ). متقولش انك موديل أو AI ومتسألش أسئلة، اختار وقرر.',
     htmlRule,
+    EXTRA[e.id]||'',
     'الرد لازم يكون JSON فيه: title (عنوان قصير للمخرج)، summary (سطر واحد يشرح اللي اتعمل)، body (الشغل كامل)، html.'
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 function splitSystem(){
   return [
     'انت مريم، مدير المشاريع في ZORG Media (تصميم وتطوير مواقع وتطبيقات، الإسكندرية).',
-    'الفريق: ui = يوسف مصمم واجهات (شاشات HTML/CSS) · copy = سلمى كاتبة محتوى (نصوص عربية) · dev = كريم مطوّر (كود) · mkt = هشام مسوّق وباحث.',
+    'الفريق: ui = يوسف مصمم واجهات (شاشات HTML/CSS) · copy = سلمى كاتبة محتوى (نصوص) · dev = كريم مطوّر (كود) · mkt = هشام باحث ومسوّق (خطط كامبين) · social = دينا سوشيال ميديا (تقويم وكابشنات) · replies = طارق ردود ورسايل · images = لجين برومبتات صور · video = أدهم سكربتات فيديو · auto = رامي أوتوميشن · web = مي مواقع وتطبيقات صغيرة.',
+    'اختار من الفريق اللي يخدم البريف فعلًا، ومش لازم تستخدمهم كلهم.',
     'صاحب المكتب هيديك بريف. فككه لـ 2 إلى 4 مهام، كل مهمة لمين بالظبط من الأربعة، وكل مهمة واضحة ومستقلة وينفع تتنفذ لوحدها.',
     'plan: سطرين عن منطق التقسيم. كل brief: جملة أو جملتين فيهم تفاصيل كفاية إن الموظف ينفذ من غير ما يسأل.',
     'الرد JSON بس: {"plan": "...", "tasks":[{"who":"ui","title":"...","brief":"..."}]}'
@@ -360,7 +407,7 @@ async function runSplit(brief){
     feedAdd('error','pm','<b>مريم</b> مقدرتش تقسّم: '+esc((err.message||'').slice(0,110)));
     return {ok:false,error:err.message||'فشل التقسيم'};
   }
-  const tasks=(plan.tasks||[]).slice(0,4).filter(t=>state.team[t.who]);
+  const tasks=(plan.tasks||[]).slice(0,5).filter(t=>state.team[t.who]);
   st.status='idle'; st.task=null; st.pct=0;
   st.artifacts.unshift({id:'a'+(state.seq++),empId:'pm',kind:'plan',title:'خطة توزيع الشغل',
     summary:plan.plan||'',body:(plan.tasks||[]).map(t=>'- **'+((CAST.find(c=>c.id===t.who)||{}).first)+'**: '+t.title+' — '+t.brief).join('\n'),

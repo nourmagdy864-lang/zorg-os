@@ -61,6 +61,7 @@ function boot(){
   F.room=$('#roomInner'); F.feed=$('#feedList'); F.sheet=$('#sheet'); F.scrim=$('#scrim');
   Scene.mount(F.room,CAST);
   syncScene();
+  buildRoomSwitch();
   F.room.addEventListener('pick',e=>openSheet(e.detail));
   $('#sClose').addEventListener('click',closeSheet);
   F.scrim.addEventListener('click',closeSheet);
@@ -85,7 +86,7 @@ function setupBanner(){
   const b=el('div','setup');
   b.id='setup';
   b.innerHTML='<div class="setup-tx"><b>المكتب محتاج مفتاح واحد مجاني</b>'+
-    '<span>مفتاح Gemini من AI Studio ببلاش، وبيشغّل الخمس ديسكات. البريف اللي هتبعته بيتحفظ ويبدأ أول ما المفتاح يتحط.</span>'+
+    '<span>مفتاح Gemini من AI Studio ببلاش، وبيشغّل الـ١١ ديسك كلهم. البريف اللي هتبعته بيتحفظ ويبدأ أول ما المفتاح يتحط.</span>'+
     '<div class="setup-links"><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">مفتاح Gemini المجاني</a>'+
     '<a href="https://openrouter.ai/keys" target="_blank" rel="noopener">مفتاح OpenRouter المجاني</a></div></div>'+
     '<button class="go small">حط المفتاح</button>';
@@ -94,6 +95,18 @@ function setupBanner(){
   feed.parentNode.insertBefore(b,feed);
 }
 
+function buildRoomSwitch(){
+  const wrap=el('div','rooms');
+  wrap.innerHTML='<button class="rbtn on" data-room="a">الاستوديو <i>٥</i></button>'+
+    '<button class="rbtn" data-room="b">المحتوى <i>٦</i></button>';
+  const room=document.getElementById('room');
+  room.appendChild(wrap);
+  wrap.querySelectorAll('.rbtn').forEach(b=>b.addEventListener('click',()=>{
+    const r=b.dataset.room;
+    wrap.querySelectorAll('.rbtn').forEach(x=>x.classList.toggle('on',x===b));
+    Scene.setRoom(r); syncScene();
+  }));
+}
 function syncScene(){
   const m={};
   CAST.forEach(e=>{ const t=Office.state.team[e.id]; m[e.id]={status:t.status,noKey:!Office.ready(e)}; });
@@ -127,6 +140,8 @@ function openSheet(id){
   $('#sAva').innerHTML='<svg viewBox="-14 -14 28 28">'+SceneBuild.head(e,0)+'</svg>';
   $('#sName').textContent=e.name;
   $('#sRole').innerHTML=e.role+' · <span class="mtag'+(ok?'':' off')+'">'+(ok?prov.short+' · '+Office.esc(Office.modelOf(e)):'محتاج مفتاح '+prov.short)+'</span>';
+  const noteEl=$('#sNote');
+  if(noteEl){ noteEl.textContent=e.note||''; noteEl.style.display=e.note?'block':'none'; }
   const chips=$('#chips'); chips.innerHTML='';
   if(id==='pm'){
     const b=el('button','chip','قسّم على الفريق'); b.type='button';
@@ -139,6 +154,7 @@ function openSheet(id){
     b.addEventListener('click',()=>{ $('#sBrief').value=c; $('#sBrief').focus(); });
     chips.appendChild(b);
   });
+  buildInputs(e);
   renderSheet();
   F.sheet.classList.add('on'); F.sheet.setAttribute('aria-hidden','false'); F.scrim.classList.add('on');
 }
@@ -216,6 +232,16 @@ function renderSheet(){
   }
 }
 
+function buildInputs(e){
+  const host=document.getElementById('sExtra');
+  if(!host) return;
+  host.innerHTML='';
+  (e.inputs||[]).forEach(f=>{
+    const l=el('label','fld2');
+    l.innerHTML='<span>'+f.label+'</span><textarea rows="2" data-k="'+f.k+'" placeholder="'+f.ph+'"></textarea>';
+    host.appendChild(l);
+  });
+}
 async function submitBrief(){
   if(!openId) return;
   const e=CAST.find(c=>c.id===openId);
@@ -229,10 +255,16 @@ async function submitBrief(){
     return;
   }
   const id=openId;
+  let extra='';
+  document.querySelectorAll('#sExtra textarea').forEach(t=>{
+    const v=t.value.trim(); if(v) extra+='\n\n'+t.parentNode.querySelector('span').textContent+':\n'+v;
+  });
+  document.querySelectorAll('#sExtra textarea').forEach(t=>{ t.value=''; });
+  const full=val+extra;
   const isSplit=id==='pm'&&/^(قسّم|قسم)/.test(val);
   input.value=''; input.blur();
   if(isSplit){ toast('مريم بتقسّم الشغل على الفريق'); await Office.runSplit(val.replace(/^(قسّم|قسم)\s*(شغل)?:?\s*/,'')); }
-  else { toast('تمام، '+e.first+' بدأ على '+Office.providerOf(e).short); await Office.runTask(id,val); }
+  else { toast('تمام، '+e.first+' بدأ على '+Office.providerOf(e).short); await Office.runTask(id,full); }
 }
 
 /* ---------- viewer ---------- */
