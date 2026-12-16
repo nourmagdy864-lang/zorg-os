@@ -61,6 +61,8 @@ function boot(){
   F.room=$('#roomInner'); F.feed=$('#feedList'); F.sheet=$('#sheet'); F.scrim=$('#scrim');
   Scene.mount(F.room,CAST);
   syncScene();
+  const sub=document.getElementById('brandSub');
+  if(sub) sub.textContent='مكتب افتراضي · '+AR(CAST.length)+' موظف · غرفتين';
   buildRoomSwitch();
   F.room.addEventListener('pick',e=>openSheet(e.detail));
   $('#sClose').addEventListener('click',closeSheet);
@@ -71,7 +73,7 @@ function boot(){
   window.addEventListener('office:feed',renderFeed);
   window.addEventListener('office:artifact',e=>{ if(openId===e.detail.id){ renderSheet(); } });
   renderFeed();
-  if(!Office.state.feed.length) Office.feedAdd('note',null,'المكتب فتح — ٥ ديسكات على موديلات مجانية');
+  if(!Office.state.feed.length) Office.feedAdd('note',null,'المكتب فتح — '+AR(CAST.length)+' ديسك على موديلات');
   setupBanner();
   setInterval(()=>{ if(openId) tickStatus(); },1000);
   setInterval(renderFeed,30000);

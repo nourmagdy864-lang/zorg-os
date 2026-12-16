@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const B=window.SceneBuild;
-const {box,P,iso,flat,plant,seated,standing}=B;
+const {box,P,iso,flat,plant,seated,standing,armsSeated}=B;
 
 /* where each role sits (tile coords) */
 const POS={
@@ -48,8 +48,8 @@ function lflat(cx,cy,w,d,fill,extra,z){
 const WOOD={top:'#4E3D2B',left:'#241C15',right:'#342818',stroke:'rgba(255,225,190,.10)'};
 
 function chair(){
-  return lbox(0,0.02,0.40,0.36,23,{top:'#2B2F33',left:'#15181B',right:'#1D2125',stroke:'rgba(255,255,255,.06)'})+
-         lbox(0,-0.19,0.40,0.08,28,{top:'#33383D',left:'#1A1E21',right:'#22262A',stroke:'rgba(255,255,255,.06)'});
+  return lbox(0,0.02,0.42,0.38,26,{top:'#3A3E42',left:'#191D20',right:'#23272B',stroke:'rgba(255,255,255,.08)'})+
+         lbox(0,-0.20,0.42,0.06,13,{top:'#464B50',left:'#1E2225',right:'#282D31',stroke:'rgba(255,255,255,.08)'},26);
 }
 function monitor(cx,w,h,z0,glow){
   const th=0.05, y=-0.17, x0=cx-w/2, x1=cx+w/2;
@@ -80,8 +80,14 @@ function tablet(cx,cy){ return lbox(cx,cy,0.22,0.15,1.2,{top:'#101214',left:'#0A
 
 function desk(kind){
   let s='';
-  s+='<ellipse cx="0" cy="4" rx="46" ry="14" fill="url(#shadow)"/>';
+  s+='<ellipse cx="2" cy="6" rx="50" ry="13" fill="url(#shadow)" opacity=".85"/>';
+  s+='<ellipse cx="1" cy="3" rx="30" ry="7" fill="rgba(0,0,0,.5)" filter="url(#b3)"/>';
   s+=lbox(0,0,0.86,0.48,30,WOOD);
+  s+='<polygon points="'+[LP(-0.43,-0.24,30.05),LP(0.43,-0.24,30.05),LP(0.43,0.24,30.05),LP(-0.43,0.24,30.05)].join(' ')+'" fill="url(#woodTop)"/>';
+  for(let i=-1;i<=1;i++){
+    s+='<polyline points="'+[LP(-0.40,i*0.13+0.02,30.1),LP(0.40,i*0.13+0.02,30.1)].join(' ')+'" fill="none" stroke="rgba(0,0,0,.16)" stroke-width=".5"/>';
+  }
+  s+='<polyline points="'+[LP(-0.43,0.24,30.06),LP(0.43,0.24,30.06)].join(' ')+'" fill="none" stroke="rgba(255,220,180,.18)" stroke-width=".7"/>';
   s+='<polygon points="'+[LP(-0.43,0.24,30),LP(0.43,0.24,30),LP(0.43,0.24,29.1),LP(-0.43,0.24,29.1)].join(' ')+'" fill="rgba(255,228,190,.14)"/>';
   s+='<polygon points="'+[LP(-0.28,0.245,20),LP(0.28,0.245,20),LP(0.28,0.245,18.6),LP(-0.28,0.245,18.6)].join(' ')+'" fill="rgba(0,0,0,.30)"/>';
   s+=keyboard();
@@ -111,8 +117,9 @@ function station(id,e){
   const pos=POS[id], [sx,sy]=iso(pos.x,pos.y);
   const front=(pos.x+pos.y)>0.2;
   let s='<g class="station'+(front?' front':' back')+'" data-id="'+id+'" data-room="'+(e.room||'a')+'" transform="translate('+sx.toFixed(1)+','+sy.toFixed(1)+')">';
-  s+='<g class="seatwrap"><g class="chair">'+chair()+'</g><g class="seat">'+seated(e)+'</g></g>';
+  s+='<g class="seatwrap"><g class="chair">'+chair()+'</g><g class="seat" transform="translate(0,-56)">'+seated(e)+'</g></g>';
   s+=desk(pos.kind);
+  s+='<g class="arms" transform="translate(0,-56)">'+armsSeated(e)+'</g>';
   s+='<g class="emp" data-id="'+id+'" tabindex="0" role="button" aria-label="'+e.first+' — '+e.role+'">';
   s+='<circle class="ring" cx="0" cy="-40" r="30"/><circle class="hit" cx="0" cy="-40" r="30"/></g>';
   s+='<g class="chip" transform="translate(0,-96)" opacity="0"><rect x="-15" y="-7.5" width="30" height="15" rx="7.5" fill="rgba(10,12,14,.92)" stroke="rgba(232,164,95,.5)" stroke-width=".7"/>'+
@@ -132,9 +139,28 @@ function mount(host, castData){
      '<rect x="-7" y="-17" width="14" height="17" rx="3" fill="#3E3830"/><rect x="-4.5" y="-13" width="9" height="5" rx="1" fill="#E8A45F" opacity=".55"/><rect x="-2" y="-8" width="4" height="3" rx="1" fill="#8B857A" opacity=".5"/></g>'+
      mug(COFFEE.x-0.22,COFFEE.y+0.14)+mug(COFFEE.x-0.02,COFFEE.y+0.14)+'</g></g>';
   s+=wallBoard();
+  /* room b is its own place: shelves, pinned prints, a lamp, cooler light */
+  s+='<g data-room="b">';
+  s+='<rect x="0" y="0" width="390" height="470" fill="rgba(96,132,156,.05)"/>';
+  s+='<g filter="url(#b8)" opacity=".26"><polygon points="'+[P(-2,-1.98,150),P(-2,0.9,150),P(-2,0.9,20),P(-2,-1.98,20)].join(' ')+'" fill="#BFD4E4"/></g>';
+  s+='<g>'+box(-1.92,-0.55,0.22,1.5,74,{top:'#3B3A34',left:'#1D1C18',right:'#262521',stroke:'rgba(255,255,255,.09)'})+'</g>';
+  for(let r=0;r<4;r++){
+    for(let c=0;c<5;c++){
+      const bx=-1.92, by=-1.15+c*0.28, z=18+r*16;
+      s+='<polygon points="'+[P(bx+0.06,by,z),P(bx+0.06,by+0.06,z),P(bx+0.06,by+0.06,z+11),P(bx+0.06,by,z+11)].join(' ')+'" fill="'+(['#7A5B45','#4E6B5A','#8B6B7A','#5A6B7A','#8A7A5A'][(r+c)%5])+'" opacity=".85"/>';
+    }
+  }
+  for(let r=0;r<3;r++) for(let c=0;c<4;c++){
+    s+='<polygon points="'+[P(2,-1.6+c*0.34,60+r*30),P(2,-1.28+c*0.34,60+r*30),P(2,-1.28+c*0.34,84+r*30),P(2,-1.6+c*0.34,84+r*30)].join(' ')+'" fill="rgba(236,228,214,'+(0.10+((r+c)%3)*0.06)+')" stroke="rgba(0,0,0,.25)" stroke-width=".6"/>';
+  }
+  s+='<g transform="translate('+iso(-1.5,1.55,0).map(n=>n.toFixed(1)).join(',')+')">'+
+     '<ellipse cy="2" rx="14" ry="5" fill="url(#shadow)"/><rect x="-0.8" y="-58" width="1.6" height="58" fill="#2A2C2E"/>'+
+     '<path d="M-9,-58 h18 l-3,-11 h-12z" fill="#3A3E42"/><ellipse cy="-58" rx="9" ry="3" fill="#4A4F55"/>'+
+     '<ellipse cy="-52" rx="26" ry="10" fill="#BFD4E4" opacity=".16" filter="url(#b8)"/></g>';
+  s+='</g>';
   /* rug */
   const rugPts=[P(0.55,-0.15),P(2.0,0.6),P(0.9,2.0),P(-0.55,1.25)].join(' ');
-  s+='<polygon points="'+rugPts+'" fill="#23262A" opacity=".55"/>';
+  s+='<polygon points="'+rugPts+'" fill="#23262A" opacity=".35"/>';
   s+='<polygon points="'+rugPts+'" fill="none" stroke="rgba(232,164,95,.12)" stroke-width="1.4"/>';
 
   ORDER.slice().sort((a,b)=>((POS[a].x+POS[a].y)-(POS[b].x+POS[b].y))).forEach(id=>{
@@ -232,9 +258,12 @@ function loop(now){
     const fast=s.status==='working';
     const spd=fast?6.4:1.7, amp=fast?5.2:1.4;
     const ar=st.querySelector('.arm-r'), al=st.querySelector('.arm-l'), hd=st.querySelector('.hd');
-    if(ar) ar.setAttribute('transform','rotate('+(Math.sin(t*spd+i)*amp).toFixed(2)+' 8.6 -49)');
-    if(al) al.setAttribute('transform','rotate('+(-Math.sin(t*spd+i)*amp).toFixed(2)+' -8.6 -49)');
-    if(hd) hd.setAttribute('transform','translate(0,'+(Math.sin(t*1.3+i*1.7)*(fast?0.55:0.32)).toFixed(2)+')');
+    if(ar) ar.setAttribute('transform','rotate('+(Math.sin(t*spd+i)*amp*0.6).toFixed(2)+' 6.6 5.4)');
+    if(al) al.setAttribute('transform','rotate('+(-Math.sin(t*spd+i)*amp*0.6).toFixed(2)+' -6.6 5.4)');
+    if(hd){
+      const turn=Math.sin(t*0.42+i*2.1)*(fast?2.4:3.4);
+      hd.setAttribute('transform','translate(0,'+(Math.sin(t*1.3+i*1.7)*(fast?0.5:0.3)).toFixed(2)+') rotate('+turn.toFixed(2)+' 0 8)');
+    }
     const scr=st.querySelectorAll('.scr');
     if(scr.length){ const g=fast?(0.34+0.07*Math.sin(t*3+i)):0.15; scr.forEach(n=>n.setAttribute('opacity',g.toFixed(3))); }
   });

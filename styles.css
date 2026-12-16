@@ -457,3 +457,6 @@ svg.scene[data-room="b"] .decor{gap:0}
 .fld2 textarea:focus{border-color:rgba(232,164,95,.4)}
 .sheet-card{max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .sheet-card::-webkit-scrollbar{display:none}
+.station.back{filter:brightness(.8) saturate(.82)}
+svg.scene[data-room="a"] g[data-room="b"]{display:none}
+svg.scene[data-room="b"] g[data-room="a"]{display:none}
