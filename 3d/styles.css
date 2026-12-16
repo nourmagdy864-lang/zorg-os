@@ -499,3 +499,23 @@ svg.scene[data-room="b"] g[data-room="a"]{display:none}
 .room3d .emp .wk i:nth-child(2){animation-delay:.16s}
 .room3d .emp .wk i:nth-child(3){animation-delay:.32s}
 .room3d .emp.done .ring{opacity:.55;border-color:rgba(140,198,162,.7)}
+
+/* view switcher + per-desk status line */
+.r3d-views{position:absolute;top:44px;left:10px;z-index:4;display:flex;gap:2px;padding:3px;
+  border-radius:999px;background:rgba(10,11,13,.55);border:1px solid rgba(255,255,255,.07);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.vbtn{font:inherit;font-size:10px;color:rgba(240,235,228,.60);padding:4px 9px;border-radius:999px;
+  border:0;background:transparent;cursor:pointer;transition:color .2s,background .2s}
+.vbtn.on{color:#17110A;background:var(--amber);font-weight:600}
+.room3d .emp .st{display:none;position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);
+  font-size:8px;line-height:1.25;color:rgba(240,235,228,.52);background:rgba(9,11,13,.52);
+  border:1px solid rgba(255,255,255,.05);padding:2px 6px;border-radius:999px;
+  max-width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room3d .emp.hasst .st{display:block}
+.room3d .emp.working .st{color:rgba(232,164,95,.92);border-color:rgba(232,164,95,.22)}
+.room3d .emp.done .st{color:rgba(140,198,162,.9)}
+.r3d-back{position:absolute;top:80px;left:10px;z-index:4;display:none;font:inherit;font-size:10px;
+  color:rgba(240,235,228,.8);padding:5px 10px;border-radius:999px;cursor:pointer;
+  background:rgba(10,11,13,.62);border:1px solid rgba(255,255,255,.10);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.r3d-back.on{display:block}

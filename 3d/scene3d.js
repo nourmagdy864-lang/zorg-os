@@ -36,7 +36,7 @@ var POS={}, COFFEE={x:2.9,y:-2.2}, ORDER=[];
 
 var camera=null;
 var st={ready:false,loading:false,pending:null,host:null,cast:[],byId:{},
-        room:'a',states:{},stations:{},proxies:{},groups:{},raf:0,last:0,dead:false};
+        room:'a',view:'angle',states:{},stations:{},proxies:{},groups:{},raf:0,last:0,anim:null,labelT:0};
 
 /* ---------------- colour helpers ---------------- */
 function shade(hex,amt){
@@ -69,14 +69,14 @@ function rnd(seed){ var s=seed||1; return function(){ s=(s*16807)%2147483647; re
 function floorTex(tint,dark){
   return tex(512,512,function(x,w,h){
     var R=rnd(7);
-    x.fillStyle=dark?'#171412':'#2a2119'; x.fillRect(0,0,w,h);
+    x.fillStyle=dark?'#2b2622':'#4a3a2b'; x.fillRect(0,0,w,h);
     var plank=64;
     for(var row=0;row<8;row++){
       var y=row*plank, off=(row%2)?plank*0.5:0;
       for(var col=-1;col<9;col++){
         var px=col*plank*2+off;
-        var base=dark?18+R()*10:34+R()*16;
-        x.fillStyle='rgb('+Math.round(base*1.25)+','+Math.round(base*0.95)+','+Math.round(base*0.72)+')';
+        var base=dark?34+R()*12:74+R()*22;
+        x.fillStyle='rgb('+Math.round(base*1.20)+','+Math.round(base*0.94)+','+Math.round(base*0.74)+')';
         x.fillRect(px,y,plank*2-2,plank-2);
         for(var i=0;i<22;i++){
           x.strokeStyle='rgba(0,0,0,'+(0.05+R()*0.12).toFixed(3)+')';
@@ -95,9 +95,9 @@ function floorTex(tint,dark){
 function woodTex(){
   return tex(256,256,function(x,w,h){
     var R=rnd(23);
-    x.fillStyle='#4a3524'; x.fillRect(0,0,w,h);
+    x.fillStyle='#7a5836'; x.fillRect(0,0,w,h);
     for(var i=0;i<160;i++){
-      x.strokeStyle='rgba('+(30+R()*40|0)+','+(20+R()*26|0)+','+(12+R()*18|0)+','+(0.15+R()*0.4).toFixed(2)+')';
+      x.strokeStyle='rgba('+(48+R()*46|0)+','+(34+R()*30|0)+','+(20+R()*20|0)+','+(0.15+R()*0.4).toFixed(2)+')';
       x.lineWidth=0.6+R()*2.4; x.beginPath();
       var y=R()*h; x.moveTo(0,y);
       x.bezierCurveTo(w*0.3,y+R()*8-4,w*0.7,y+R()*8-4,w,y+R()*6-3); x.stroke();
@@ -184,8 +184,8 @@ function initTex(){
   TX.wood=woodTex();
   TX.floorA=floorTex(null,false);
   TX.floorB=floorTex('rgba(40,58,70,.20)',true);
-  TX.wallA=wallTex('#2a2723');
-  TX.wallB=wallTex('#232a30');
+  TX.wallA=wallTex('#4c453e');
+  TX.wallB=wallTex('#3f474e');
   TX.fabric=null;
 }
 
@@ -229,7 +229,7 @@ function buildShell(kind){
   var dark=mat(kind==='a'?'#1a1714':'#171b20',0.95);
 
   /* floor: extends past the walls so the near edge is off-frame */
-  var floorMat=new T.MeshStandardMaterial({map:kind==='a'?TX.floorA:TX.floorB,color:new T.Color('#6a635c'),roughness:0.62,metalness:0.02});
+  var floorMat=new T.MeshStandardMaterial({map:kind==='a'?TX.floorA:TX.floorB,color:new T.Color('#cdc2b4'),roughness:0.6,metalness:0.02});
   var floor=new T.Mesh(new T.PlaneGeometry(w+0.02,d+0.02),floorMat);
   floor.rotation.x=-Math.PI/2; floor.position.y=0; floor.receiveShadow=true; g.add(floor);
 
@@ -432,7 +432,7 @@ function counter(){
 var DESK={w:1.42,d:0.72,h:0.735};
 function buildDesk(kind,accent,ms){
   var g=new T.Group();
-  var wood=new T.MeshStandardMaterial({map:TX.wood,color:new T.Color('#6e4f36'),roughness:0.5,metalness:0.03});
+  var wood=new T.MeshStandardMaterial({map:TX.wood,color:new T.Color('#c4a37c'),roughness:0.52,metalness:0.03});
   var top=new T.Mesh(geo('deskTop',function(){return new T.BoxGeometry(DESK.w,0.045,DESK.d);}),wood);
   top.position.y=DESK.h; top.castShadow=true; top.receiveShadow=true; g.add(top);
   var edge=new T.Mesh(geo('deskEdge',function(){return new T.BoxGeometry(DESK.w,0.02,DESK.d);}),mat('#2b1f16',0.6));
@@ -771,9 +771,9 @@ function buildRoom(roomId){
 /* ---------------- lights ---------------- */
 function addLights(roomId,g){
   var hemi=new T.HemisphereLight(roomId==='a'?'#ffd9b0':'#cfdcea',roomId==='a'?'#1a1512':'#141820',
-    roomId==='a'?0.50:0.55);
+    roomId==='a'?0.62:0.66);
   g.add(hemi);
-  var key=new T.DirectionalLight(roomId==='a'?'#ffc489':'#c3d6ea', roomId==='a'?1.55:1.15);
+  var key=new T.DirectionalLight(roomId==='a'?'#ffc489':'#c3d6ea', roomId==='a'?2.05:1.5);
   key.position.set(roomId==='a'?1.6:-4.2, roomId==='a'?4.2:4.6, roomId==='a'?-6.5:-3.2);
   key.target.position.set(0,0.6,0.4);
   key.castShadow=true;
@@ -787,6 +787,9 @@ function addLights(roomId,g){
   fill.position.set(4.5,2.6,5.5); g.add(fill);
   var rim=new T.DirectionalLight(roomId==='a'?'#ffd7a8':'#a8c4dd',0.22);
   rim.position.set(-3.5,3.2,4.0); g.add(rim);
+  var over=new T.DirectionalLight(roomId==='a'?'#ffe0bc':'#dbe6f2',0);
+  over.position.set(0.8,9,2.6); over.target.position.set(0,0,0);
+  g.add(over); g.add(over.target); g.userData.over=over;
   if(roomId==='b'){
     var lamp=new T.PointLight('#cfe0ff',3.2,6.5,2);
     lamp.position.set(-3.05,1.72,2.0); g.add(lamp);
@@ -808,13 +811,53 @@ function buildProxies(){
     d.setAttribute('role','button');
     d.setAttribute('tabindex','0');
     d.setAttribute('aria-label',e.first+' — '+e.role);
-    d.innerHTML='<span class="ring"></span><span class="nm">'+e.first+'</span><span class="wk"><i></i><i></i><i></i></span>';
-    d.addEventListener('click',function(){ st.host.dispatchEvent(new CustomEvent('pick',{detail:id,bubbles:true})); });
+    d.innerHTML='<span class="ring"></span><span class="nm">'+e.first+'</span>'+
+                '<span class="st"></span><span class="wk"><i></i><i></i><i></i></span>';
+    d.addEventListener('click',function(){ enter(id); });
     d.addEventListener('keydown',function(ev){
-      if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); st.host.dispatchEvent(new CustomEvent('pick',{detail:id,bubbles:true})); }
+      if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); enter(id); }
     });
     ui.appendChild(d);
     st.proxies[id]=d;
+  });
+}
+
+/* tap a desk: the lens walks into that desk and the sheet opens on top of it */
+function enter(id){
+  if(!st.stations[st.room]||!st.stations[st.room][id]) return;
+  st.closeup=id;
+  fitCamera(true);
+  showBack(true);
+  setTimeout(function(){ st.host.dispatchEvent(new CustomEvent('pick',{detail:id,bubbles:true})); }, 220);
+}
+/* a chip that takes the lens back out to the whole room */
+function showBack(on){
+  var room=st.host&&st.host.parentNode; if(!room) return;
+  var b=room.querySelector('.r3d-back');
+  if(!b){
+    b=document.createElement('button'); b.type='button'; b.className='r3d-back';
+    b.innerHTML='↩ رجوع للغرفة';
+    b.addEventListener('click',function(){ st.closeup=null; fitCamera(true); showBack(false); });
+    room.appendChild(b);
+  }
+  b.classList.toggle('on',!!on);
+}
+
+/* short status under each name: what this person is doing right now */
+function paintLabels(){
+  var team=(window.Office&&window.Office.state&&window.Office.state.team)||{};
+  ORDER.forEach(function(id){
+    var d=st.proxies[id]; if(!d) return;
+    var el=d.querySelector('.st'); if(!el) return;
+    var t=team[id]||{}, m=st.states[id]||{};
+    var txt='';
+    if(t.status==='working'&&t.task&&t.task.title) txt=t.task.title;
+    else if(m.noKey) txt='محتاج مفتاح';
+    else if(t.status==='done') txt='خلّص';
+    txt=String(txt).replace(/\s+/g,' ').trim();
+    if(txt.length>26) txt=txt.slice(0,25)+'…';
+    if(el.textContent!==txt) el.textContent=txt;
+    d.classList.toggle('hasst',!!txt);
   });
 }
 
@@ -851,6 +894,18 @@ function paintStates(){
     });
   });
 }
+function setView(v){
+  st.view=(v==='top'?'top':'angle');
+  if(st.closeup){ st.closeup=null; showBack(false); }
+  applyViewLight();
+  if(st.ready){ fitCamera(true); paintLabels(); }
+}
+function applyViewLight(){
+  ['a','b'].forEach(function(r){
+    var g=st.groups[r];
+    if(g&&g.userData&&g.userData.over) g.userData.over.intensity=(st.view==='top'?1.9:0);
+  });
+}
 function paintRoom(){
   ['a','b'].forEach(function(r){
     if(st.groups[r]) st.groups[r].visible=(r===st.room);
@@ -862,37 +917,47 @@ function paintRoom(){
   }
   if(st.host) st.host.dataset.room3d=st.room;
   if(st.camera) fitCamera();
-  paintStates();
+  applyViewLight();
+  paintStates(); paintLabels();
 }
 
 /* ---------------- camera ---------------- */
-var CAM_DIR=null, CAM_TARGET=null, CAM_BASE=null;
-function fitCamera(){
-  if(!st.camera) return;
-  if(!CAM_DIR){ CAM_DIR=new T.Vector3(); CAM_TARGET=new T.Vector3(); CAM_BASE=new T.Vector3(); }
-  var cam=st.camera;
-  var w=st.host.clientWidth||390, h=st.host.clientHeight||470;
-  cam.aspect=w/Math.max(1,h);
-  cam.updateProjectionMatrix();
-  var bmin=new T.Vector3(-2.62,0.02,-2.25), bmax=new T.Vector3(2.62,1.74,1.35);
+var CAM_DIR=null, CAM_TARGET=null, CAM_BASE=null, CAM_LOOK=null;
+function easeIO(k){ return k<0.5 ? 2*k*k : 1-Math.pow(-2*k+2,2)/2; }
+
+/* the shot we want: a direction, a target and the box that must stay in frame */
+function camSpec(){
+  var spec={dir:new T.Vector3(0.34,0.50,0.79),target:new T.Vector3(0,0.86,0.15),
+            bmin:new T.Vector3(-2.62,0.02,-2.25),bmax:new T.Vector3(2.62,1.74,1.35)};
   var stn=st.closeup&&st.stations[st.room]&&st.stations[st.room][st.closeup];
   if(stn){
-    CAM_DIR.set(0.26,0.40,0.88).normalize();
-    CAM_TARGET.set(stn.desk.x*0.85,0.86,stn.desk.z*0.85+0.15);
-    bmin.set(stn.desk.x-1.35,0.02,stn.desk.z-1.35);
-    bmax.set(stn.desk.x+1.35,1.42,stn.desk.z+1.15);
-  } else {
-    CAM_DIR.set(0.34,0.50,0.79).normalize();
-    CAM_TARGET.set(0,0.86,0.15);
+    spec.dir.set(0.26,0.40,0.88);
+    spec.target.set(stn.desk.x*0.85,0.86,stn.desk.z*0.85+0.15);
+    spec.bmin.set(stn.desk.x-1.35,0.02,stn.desk.z-1.35);
+    spec.bmax.set(stn.desk.x+1.35,1.42,stn.desk.z+1.15);
+  } else if(st.view==='top'){
+    spec.dir.set(0.0,0.985,0.17);
+    spec.target.set(0,0.20,-0.10);
+    spec.bmin.set(-3.35,0.02,-2.60);
+    spec.bmax.set(3.35,0.45,2.50);
   }
+  spec.dir.normalize();
+  return spec;
+}
+
+/* smallest distance from the target at which the whole box is inside the frame */
+function solveCam(spec){
+  var cam=st.camera, w=st.host.clientWidth||390, h=st.host.clientHeight||470;
+  cam.aspect=w/Math.max(1,h); cam.updateProjectionMatrix();
   var corners=[];
-  for(var i=0;i<8;i++) corners.push(new T.Vector3(i&1?bmax.x:bmin.x, i&2?bmax.y:bmin.y, i&4?bmax.z:bmin.z));
-  var lo=3, hi=44, best=hi;
+  for(var i=0;i<8;i++) corners.push(new T.Vector3(i&1?spec.bmax.x:spec.bmin.x,
+                                                   i&2?spec.bmax.y:spec.bmin.y,
+                                                   i&4?spec.bmax.z:spec.bmin.z));
+  var lo=2.5, hi=48, best=hi;
   for(var it=0;it<26;it++){
     var mid=(lo+hi)/2;
-    cam.position.copy(CAM_TARGET).addScaledVector(CAM_DIR,mid);
-    cam.lookAt(CAM_TARGET);
-    cam.updateMatrixWorld(true);
+    cam.position.copy(spec.target).addScaledVector(spec.dir,mid);
+    cam.lookAt(spec.target); cam.updateMatrixWorld(true);
     var ok=true;
     for(var c=0;c<8;c++){
       var v=corners[c].clone().project(cam);
@@ -900,10 +965,24 @@ function fitCamera(){
     }
     if(ok){ best=mid; hi=mid; } else { lo=mid; }
   }
-  CAM_BASE.copy(CAM_TARGET).addScaledVector(CAM_DIR,best);
-  cam.position.copy(CAM_BASE);
-  cam.lookAt(CAM_TARGET);
-  cam.updateMatrixWorld(true);
+  return spec.target.clone().addScaledVector(spec.dir,best);
+}
+
+/* move the lens; animate=true glides there instead of cutting */
+function fitCamera(animate){
+  if(!st.camera) return;
+  if(!CAM_DIR){ CAM_DIR=new T.Vector3(); CAM_TARGET=new T.Vector3(); CAM_BASE=new T.Vector3(); CAM_LOOK=new T.Vector3(); }
+  var spec=camSpec();
+  var pos=solveCam(spec);
+  if(animate){
+    st.anim={fp:st.camera.position.clone(),ft:(CAM_LOOK||CAM_TARGET).clone(),
+             tp:pos.clone(),tt:spec.target.clone(),t:0,dur:0.62};
+  } else {
+    st.anim=null;
+  }
+  CAM_BASE.copy(pos); CAM_TARGET.copy(spec.target);
+  CAM_LOOK.copy(spec.target);
+  if(!animate){ st.camera.position.copy(pos); st.camera.lookAt(spec.target); st.camera.updateMatrixWorld(true); }
 }
 
 /* ---------------- mount ---------------- */
@@ -911,6 +990,7 @@ function mountNow(host,castData){
   st.host=host; st.cast=castData||[]; st.byId={};
   (st.cast||[]).forEach(function(e){ st.byId[e.id]=e; });
 
+  initTex();
   st.scene=new T.Scene();
   st.scene.background=new T.Color('#0d0b09');
 
@@ -924,7 +1004,7 @@ function mountNow(host,castData){
   st.renderer.shadowMap.enabled=true;
   st.renderer.shadowMap.type=T.PCFSoftShadowMap;
   st.renderer.toneMapping=T.ACESFilmicToneMapping;
-  st.renderer.toneMappingExposure=1.0;
+  st.renderer.toneMappingExposure=1.06;
   st.renderer.outputColorSpace=T.SRGBColorSpace;
   var cv=st.renderer.domElement;
   cv.className='scene3d-canvas';
@@ -953,6 +1033,19 @@ function mountNow(host,castData){
   paintStates();
 
   /* overlays: vignette + grain */
+  var room=host.parentNode;
+  if(room&&!room.querySelector('.r3d-views')){
+    var ctrl=document.createElement('div'); ctrl.className='r3d-views';
+    ctrl.innerHTML='<button type="button" class="vbtn on" data-view="angle">زاوية</button>'+
+                   '<button type="button" class="vbtn" data-view="top">من فوق</button>';
+    ctrl.querySelectorAll('.vbtn').forEach(function(b){
+      b.addEventListener('click',function(){
+        ctrl.querySelectorAll('.vbtn').forEach(function(x){ x.classList.toggle('on',x===b); });
+        setView(b.dataset.view);
+      });
+    });
+    room.appendChild(ctrl);
+  }
   var vig=document.createElement('div'); vig.className='scene3d-vig'; host.appendChild(vig);
   var grain=document.createElement('div'); grain.className='scene3d-grain'; host.appendChild(grain);
 
@@ -971,8 +1064,10 @@ function mountNow(host,castData){
   var q=(location.search||'');
   var mR=/[?&]room=([ab])/.exec(q); if(mR) st.room=mR[1];
   var mC=/[?&]close=([a-z]+)/.exec(q); if(mC) st.closeup=mC[1];
+  var mQ=/[?&]q=full/.exec(q);
   if(st.room!=='a'){ var btn=document.querySelector('.rbtn[data-room="'+st.room+'"]'); if(btn) btn.click(); }
   st.last=0; st.frames=0; st.acc=0; st.quality=1;
+  if(mQ) st.quality=9;  /* ?q=full pins full quality, for stills and benchmarks */
   if(st.raf) cancelAnimationFrame(st.raf);
   st.raf=requestAnimationFrame(frame);
   window.dispatchEvent(new Event('office:state'));
@@ -1001,12 +1096,23 @@ function frame(now){
     ss[id].person.update(t,dt,ss[id].status);
   }
 
-  /* slow camera drift keeps the scene breathing without moving taps much */
-  st.camera.position.copy(CAM_BASE);
-  st.camera.position.x+=Math.sin(t*0.11)*0.055;
-  st.camera.position.y+=Math.sin(t*0.07+1.2)*0.032;
-  st.camera.lookAt(CAM_TARGET);
+  if(st.anim){
+    var A=st.anim; A.t+=dt;
+    var k=easeIO(Math.min(1,A.t/A.dur));
+    st.camera.position.lerpVectors(A.fp,A.tp,k);
+    CAM_LOOK.lerpVectors(A.ft,A.tt,k);
+    st.camera.lookAt(CAM_LOOK);
+    if(k>=1){ st.anim=null; CAM_LOOK.copy(CAM_TARGET); }
+  } else {
+    var amp=st.view==='top'?0.012:1;
+    st.camera.position.copy(CAM_BASE);
+    st.camera.position.x+=Math.sin(t*0.11)*0.055*amp;
+    st.camera.position.y+=Math.sin(t*0.07+1.2)*0.032*amp;
+    st.camera.lookAt(CAM_TARGET);
+  }
   st.camera.updateMatrixWorld();
+  st.labelT+=dt;
+  if(st.labelT>0.4){ st.labelT=0; paintLabels(); }
 
   st.renderer.render(st.scene,st.camera);
   updateProxies();
@@ -1047,7 +1153,8 @@ var Scene3D={
   setStates:function(m){ st.states=m||{}; if(st.ready) paintStates(); },
   setRoom:function(r){ st.room=(r==='b'?'b':'a'); if(st.ready) paintRoom(); },
   walk:function(){},
-  closeup:function(id){ st.closeup=id||null; if(st.ready) fitCamera(); },
+  closeup:function(id){ st.closeup=id||null; if(st.ready) fitCamera(true); },
+  view:function(v){ setView(v); },
   bench:function(px){ if(!st.renderer) return false;
     var w=st.host.clientWidth||390,h=st.host.clientHeight||470;
     st.renderer.setSize(px||w,px||h,false); st.quality=9; st.frames=0; st.acc=0; return true; },
