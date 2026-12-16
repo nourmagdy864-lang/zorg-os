@@ -13,7 +13,7 @@ function hasWebGL(){
 }
 
 /* ---------------- layout ---------------- */
-var ROOM={w:7.0,d:5.2,h:2.62};
+var ROOM={w:7.0,d:5.2,h:2.62,wallTop:3.7};
 var LAYOUT={
   a:[{id:'pm',  x:-2.05,z:-1.55,f:-1,kind:'pm', yaw:0.10, ms:-1},
      {id:'ui',  x: 0.0,z:-1.55,f:-1,kind:'ui', yaw:-0.08,ms: 1},
@@ -180,10 +180,12 @@ function contactTex(){
 }
 var TX={};
 function initTex(){
+  var rep=function(t){ if(!t) return t;
+    t.repeat.set(ROOM.w/3.2,ROOM.d/3.25); t.needsUpdate=true; return t; };
   TX.contact=contactTex();
   TX.wood=woodTex();
-  TX.floorA=floorTex(null,false);
-  TX.floorB=floorTex('rgba(40,58,70,.20)',true);
+  TX.floorA=rep(floorTex(null,false));
+  TX.floorB=rep(floorTex('rgba(40,58,70,.20)',true));
   TX.wallA=wallTex('#4c453e');
   TX.wallB=wallTex('#3f474e');
   TX.fabric=null;
@@ -229,18 +231,31 @@ function buildShell(kind){
   var dark=mat(kind==='a'?'#1a1714':'#171b20',0.95);
 
   /* floor: extends past the walls so the near edge is off-frame */
+  var apronTex=kind==='a'?TX.floorA:TX.floorB;
+  var apron=new T.Mesh(new T.PlaneGeometry(w+22,d+22),
+    new T.MeshStandardMaterial({map:apronTex,color:new T.Color(kind==='a'?'#6e6259':'#5c646c'),roughness:0.78,metalness:0.02}));
+  apron.rotation.x=-Math.PI/2; apron.position.y=-0.004; apron.receiveShadow=true; g.add(apron);
   var floorMat=new T.MeshStandardMaterial({map:kind==='a'?TX.floorA:TX.floorB,color:new T.Color('#cdc2b4'),roughness:0.6,metalness:0.02});
-  var floor=new T.Mesh(new T.PlaneGeometry(w+0.02,d+0.02),floorMat);
-  floor.rotation.x=-Math.PI/2; floor.position.y=0; floor.receiveShadow=true; g.add(floor);
+  var floor=new T.Mesh(new T.PlaneGeometry(w,d),floorMat);
+  floor.rotation.x=-Math.PI/2; floor.position.y=0.002; floor.receiveShadow=true; g.add(floor);
 
-  /* back wall with a window opening (room a) */
+  /* walls are built in two pieces: the room height, plus a tall upper band that
+     only the angled view needs so the top of the frame is always wall, never void */
+  var ext=new T.Group();
+  g.add(ext); g.userData.wallExt=ext;
   var win = kind==='a' ? {x0:-1.35,x1:2.55,y0:0.92,y1:2.34} : null;
+  var zc=-d/2-t/2;
+  function backSeg(w2,h2,x2,y2){
+    var hb=Math.min(h2,ROOM.h-(y2));
+    if(hb>0) g.add(wallBox(w2,hb,t,x2,y2+hb/2,zc,wallMat));
+    var hu=h2-hb;
+    if(hu>0) ext.add(wallBox(w2,hu,t,x2,y2+hb+hu/2,zc,wallMat));
+  }
   if(win){
-    var zc=-d/2-t/2;
-    g.add(wallBox((win.x0+w/2),h,t,(-w/2+win.x0)/2,h/2,zc,wallMat));
-    g.add(wallBox((w/2-win.x1),h,t,(win.x1+w/2)/2,h/2,zc,wallMat));
-    g.add(wallBox((win.x1-win.x0),win.y0,t,(win.x0+win.x1)/2,win.y0/2,zc,wallMat));
-    g.add(wallBox((win.x1-win.x0),(h-win.y1),t,(win.x0+win.x1)/2,(win.y1+h)/2,zc,wallMat));
+    backSeg((win.x0+w/2),ROOM.wallTop,(-w/2+win.x0)/2,0);
+    backSeg((w/2-win.x1),ROOM.wallTop,(win.x1+w/2)/2,0);
+    backSeg((win.x1-win.x0),win.y0,(win.x0+win.x1)/2,0);
+    backSeg((win.x1-win.x0),(ROOM.wallTop-win.y1),(win.x0+win.x1)/2,win.y1);
     var sky=tex(256,256,function(x,W,H){
       var gr=x.createLinearGradient(0,0,0,H);
       gr.addColorStop(0,'#ffe9c9'); gr.addColorStop(0.34,'#ffc98d');
@@ -262,8 +277,7 @@ function buildShell(kind){
       new T.MeshBasicMaterial({map:sky}));
     glass.position.set((win.x0+win.x1)/2,(win.y0+win.y1)/2,-d/2-0.02);
     g.add(glass);
-    var fm=mat('#2e2a26',0.7);
-    var fw=0.06;
+    var fm=mat('#2e2a26',0.7), fw=0.06;
     g.add(wallBox((win.x1-win.x0)+0.1,fw,0.10,(win.x0+win.x1)/2,win.y1,-d/2+0.01,fm));
     g.add(wallBox((win.x1-win.x0)+0.1,fw,0.10,(win.x0+win.x1)/2,win.y0,-d/2+0.01,fm));
     g.add(wallBox(fw,(win.y1-win.y0),0.10,win.x0,(win.y0+win.y1)/2,-d/2+0.01,fm));
@@ -274,9 +288,12 @@ function buildShell(kind){
     pool.rotation.x=-Math.PI/2; pool.position.set(0.5,0.012,-0.4); g.add(pool);
     g.add(wallBox((win.x1-win.x0)+0.2,0.05,0.24,(win.x0+win.x1)/2,win.y0-0.02,-d/2+0.06,mat('#3a332c',0.8)));
   } else {
-    g.add(wallBox(w,h,t,0,h/2,-d/2-t/2,wallMat));
+    g.add(wallBox(w,ROOM.h,t,0,ROOM.h/2,-d/2-t/2,wallMat));
+    ext.add(wallBox(w,ROOM.wallTop-ROOM.h,t,0,ROOM.h+(ROOM.wallTop-ROOM.h)/2,-d/2-t/2,wallMat));
   }
-  g.add(wallBox(t,h,d+0.32,-w/2-t/2,h/2,0,wallMat));
+  g.add(wallBox(t,ROOM.h,d+0.32,-w/2-t/2,ROOM.h/2,0,wallMat));
+  ext.add(wallBox(t,ROOM.wallTop-ROOM.h,d+0.32,-w/2-t/2,ROOM.h+(ROOM.wallTop-ROOM.h)/2,0,wallMat));
+
   g.add(wallBox(w,0.09,0.03,0,0.045,-d/2+0.015,dark));
   g.add(wallBox(0.03,0.09,d,-w/2+0.015,0.045,0,dark));
   /* low cornice line so the walls read as a real room without a ceiling */
@@ -724,7 +741,9 @@ function rug(kind){
 
 function buildRoom(roomId){
   var g=new T.Group();
-  g.add(buildShell(roomId));
+  var shell=buildShell(roomId);
+  g.add(shell);
+  if(shell.userData&&shell.userData.wallExt) g.userData.wallExt=shell.userData.wallExt;
   g.add(rug(roomId));
   if(roomId==='a'){
     g.add(whiteboard());
@@ -761,8 +780,9 @@ function buildRoom(roomId){
     led.position.set(-0.64,DESK.h+0.028,0.24); grp.add(led);
     grp.add(contact(0,0.005,0,1.9,1.3,0.38));
     g.add(grp);
-    stations[d.id]={group:grp,person:P,led:ledMat,glow:null,desk:d,room:roomId,
-                    anchor:new T.Vector3(d.x,1.02,d.z)};
+    var yaw=grp.rotation.y, px=d.x-0.62*Math.sin(yaw), pz=d.z-0.62*Math.cos(yaw);
+    stations[d.id]={group:grp,person:P,led:ledMat,glow:null,desk:d,room:roomId,px:px,pz:pz,
+                    anchor:new T.Vector3(px,1.16,pz)};
   });
   st.stations[roomId]=stations;
   return g;
@@ -902,8 +922,9 @@ function setView(v){
 }
 function applyViewLight(){
   ['a','b'].forEach(function(r){
-    var g=st.groups[r];
-    if(g&&g.userData&&g.userData.over) g.userData.over.intensity=(st.view==='top'?1.9:0);
+    var g=st.groups[r]; if(!g||!g.userData) return;
+    if(g.userData.over) g.userData.over.intensity=(st.view==='top'?1.9:0);
+    if(g.userData.wallExt) g.userData.wallExt.visible=(st.view!=='top');
   });
 }
 function paintRoom(){
@@ -927,45 +948,65 @@ function easeIO(k){ return k<0.5 ? 2*k*k : 1-Math.pow(-2*k+2,2)/2; }
 
 /* the shot we want: a direction, a target and the box that must stay in frame */
 function camSpec(){
-  var spec={dir:new T.Vector3(0.34,0.50,0.79),target:new T.Vector3(0,0.86,0.15),
-            bmin:new T.Vector3(-2.62,0.02,-2.25),bmax:new T.Vector3(2.62,1.74,1.35)};
+  var spec={dir:new T.Vector3(0.26,0.56,0.79),target:new T.Vector3(0,0.85,0.10),
+            bmin:new T.Vector3(-3.50,0.00,-2.70),bmax:new T.Vector3(3.50,1.90,1.95)};
   var stn=st.closeup&&st.stations[st.room]&&st.stations[st.room][st.closeup];
   if(stn){
-    spec.dir.set(0.26,0.40,0.88);
-    spec.target.set(stn.desk.x*0.85,0.86,stn.desk.z*0.85+0.15);
-    spec.bmin.set(stn.desk.x-1.35,0.02,stn.desk.z-1.35);
-    spec.bmax.set(stn.desk.x+1.35,1.42,stn.desk.z+1.15);
+    spec.dir.set(0.18,0.46,0.87);
+    spec.target.set(stn.px,0.95,stn.pz);
+    spec.bmin.set(stn.px-0.46,0.34,stn.pz-0.46);
+    spec.bmax.set(stn.px+0.46,1.40,stn.pz+0.46);
   } else if(st.view==='top'){
     spec.dir.set(0.0,0.985,0.17);
     spec.target.set(0,0.20,-0.10);
-    spec.bmin.set(-3.35,0.02,-2.60);
-    spec.bmax.set(3.35,0.45,2.50);
+    spec.bmin.set(-3.15,0.00,-2.60);
+    spec.bmax.set(3.15,0.30,2.80);
   }
   spec.dir.normalize();
   return spec;
 }
 
-/* smallest distance from the target at which the whole box is inside the frame */
+/* fit the box, then shift the target until the box sits centred in the frame */
 function solveCam(spec){
   var cam=st.camera, w=st.host.clientWidth||390, h=st.host.clientHeight||470;
   cam.aspect=w/Math.max(1,h); cam.updateProjectionMatrix();
-  var corners=[];
-  for(var i=0;i<8;i++) corners.push(new T.Vector3(i&1?spec.bmax.x:spec.bmin.x,
-                                                   i&2?spec.bmax.y:spec.bmin.y,
-                                                   i&4?spec.bmax.z:spec.bmin.z));
-  var lo=2.5, hi=48, best=hi;
-  for(var it=0;it<26;it++){
-    var mid=(lo+hi)/2;
-    cam.position.copy(spec.target).addScaledVector(spec.dir,mid);
-    cam.lookAt(spec.target); cam.updateMatrixWorld(true);
-    var ok=true;
-    for(var c=0;c<8;c++){
-      var v=corners[c].clone().project(cam);
-      if(Math.abs(v.x)>0.99||Math.abs(v.y)>0.99||v.z>1){ ok=false; break; }
+  var tanV=Math.tan(cam.fov*Math.PI/360), tanH=tanV*cam.aspect;
+  var target=spec.target.clone();
+  var corners=[], i;
+  for(i=0;i<8;i++) corners.push(new T.Vector3(i&1?spec.bmax.x:spec.bmin.x,
+                                               i&2?spec.bmax.y:spec.bmin.y,
+                                               i&4?spec.bmax.z:spec.bmin.z));
+  var d=10;
+  for(var pass=0;pass<4;pass++){
+    var lo=2.0, hi=60, best=hi;
+    for(var it=0;it<24;it++){
+      var mid=(lo+hi)/2;
+      cam.position.copy(target).addScaledVector(spec.dir,mid);
+      cam.lookAt(target); cam.updateMatrixWorld(true);
+      var ok=true;
+      for(var c=0;c<8;c++){
+        var v=corners[c].clone().project(cam);
+        if(Math.abs(v.x)>0.995||Math.abs(v.y)>0.995||v.z>1){ ok=false; break; }
+      }
+      if(ok){ best=mid; hi=mid; } else { lo=mid; }
     }
-    if(ok){ best=mid; hi=mid; } else { lo=mid; }
+    d=best;
+    cam.position.copy(target).addScaledVector(spec.dir,d);
+    cam.lookAt(target); cam.updateMatrixWorld(true);
+    var mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
+    for(var c2=0;c2<8;c2++){
+      var v2=corners[c2].clone().project(cam);
+      if(v2.x<mnx)mnx=v2.x; if(v2.x>mxx)mxx=v2.x;
+      if(v2.y<mny)mny=v2.y; if(v2.y>mxy)mxy=v2.y;
+    }
+    var cx=(mnx+mxx)/2, cy=(mny+mxy)/2;
+    if(Math.abs(cx)<0.004&&Math.abs(cy)<0.004) break;
+    var m=cam.matrixWorld.elements;
+    var right=new T.Vector3(m[0],m[1],m[2]);
+    var up=new T.Vector3(m[4],m[5],m[6]);
+    target.addScaledVector(right,cx*d*tanH).addScaledVector(up,cy*d*tanV);
   }
-  return spec.target.clone().addScaledVector(spec.dir,best);
+  return {pos:target.clone().addScaledVector(spec.dir,d),target:target};
 }
 
 /* move the lens; animate=true glides there instead of cutting */
@@ -973,16 +1014,15 @@ function fitCamera(animate){
   if(!st.camera) return;
   if(!CAM_DIR){ CAM_DIR=new T.Vector3(); CAM_TARGET=new T.Vector3(); CAM_BASE=new T.Vector3(); CAM_LOOK=new T.Vector3(); }
   var spec=camSpec();
-  var pos=solveCam(spec);
+  var sol=solveCam(spec);
   if(animate){
     st.anim={fp:st.camera.position.clone(),ft:(CAM_LOOK||CAM_TARGET).clone(),
-             tp:pos.clone(),tt:spec.target.clone(),t:0,dur:0.62};
+             tp:sol.pos.clone(),tt:sol.target.clone(),t:0,dur:0.62};
   } else {
     st.anim=null;
   }
-  CAM_BASE.copy(pos); CAM_TARGET.copy(spec.target);
-  CAM_LOOK.copy(spec.target);
-  if(!animate){ st.camera.position.copy(pos); st.camera.lookAt(spec.target); st.camera.updateMatrixWorld(true); }
+  CAM_BASE.copy(sol.pos); CAM_TARGET.copy(sol.target); CAM_LOOK.copy(sol.target);
+  if(!animate){ st.camera.position.copy(sol.pos); st.camera.lookAt(sol.target); st.camera.updateMatrixWorld(true); }
 }
 
 /* ---------------- mount ---------------- */
