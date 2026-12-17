@@ -77,6 +77,8 @@ function openSheet(id){
 function closeSheet(){
   openId=null; $('#sheet').classList.remove('on'); $('#sheet').setAttribute('aria-hidden','true');
   $('#scrim').classList.remove('on');
+  /* closing the card must also leave the close-up: back() returns the camera to the wide view and shows the pills again */
+  if(window.Venue3D&&window.Venue3D.closeup) window.Venue3D.back();
 }
 function renderSheet(){
   if(!openId) return;
