@@ -27,6 +27,8 @@ var LAYOUT={
      {id:'auto',   x: 0.0,z: 1.05,f: 1,kind:'dev', yaw:-0.24,ms: 1},
      {id:'web',    x: 2.05,z: 1.05,f: 1,kind:'dev', yaw:0.32, ms:-1}]
 };
+/* room b stands behind room a, so the plan view can show both rooms at once */
+var ROFF={a:{x:0,z:0},b:{x:0,z:-(ROOM.d+0.45)}};
 var POS={}, COFFEE={x:2.9,y:-2.2}, ORDER=[];
 (function(){
   ['a','b'].forEach(function(r){ LAYOUT[r].forEach(function(d){
@@ -233,8 +235,8 @@ function buildShell(kind){
   /* floor: extends past the walls so the near edge is off-frame */
   var apronTex=kind==='a'?TX.floorA:TX.floorB;
   var apron=new T.Mesh(new T.PlaneGeometry(w+22,d+22),
-    new T.MeshStandardMaterial({map:apronTex,color:new T.Color(kind==='a'?'#6e6259':'#5c646c'),roughness:0.78,metalness:0.02}));
-  apron.rotation.x=-Math.PI/2; apron.position.y=-0.004; apron.receiveShadow=true; g.add(apron);
+    new T.MeshStandardMaterial({map:apronTex,color:new T.Color(kind==='a'?'#a89a89':'#96a2aa'),roughness:0.78,metalness:0.02}));
+  apron.rotation.x=-Math.PI/2; apron.position.y=(kind==='a'?-0.004:-0.03); apron.receiveShadow=true; g.add(apron);
   var floorMat=new T.MeshStandardMaterial({map:kind==='a'?TX.floorA:TX.floorB,color:new T.Color('#cdc2b4'),roughness:0.6,metalness:0.02});
   var floor=new T.Mesh(new T.PlaneGeometry(w,d),floorMat);
   floor.rotation.x=-Math.PI/2; floor.position.y=0.002; floor.receiveShadow=true; g.add(floor);
@@ -554,8 +556,9 @@ function buildPerson(e){
   var g=new T.Group();
   var hipY=0.455;
   var skin=mat(e.skin,0.72), skinD=mat(e.skinShade||shade(e.skin,-0.1),0.75);
-  var cloth=mat(e.shirt,0.95), sleeve=mat(shade(e.shirt,-0.13),0.95);
-  var pants=mat(e.trousers||'#26282B',0.96);
+  /* deep cloth: pale shirts read washed-out on a phone */
+  var cloth=mat(shade(e.shirt,-0.38),0.94), sleeve=mat(shade(e.shirt,-0.52),0.94);
+  var pants=mat(shade(e.trousers||'#26282B',-0.2),0.96);
   var hairM=mat(e.hair,0.68);
   var dark=mat('#141821',0.6);
 
@@ -589,14 +592,17 @@ function buildPerson(e){
   /* nose */
   var nose=new T.Mesh(geo('nose',function(){return new T.ConeGeometry(0.017,0.036,7);}),skinD);
   nose.rotation.x=Math.PI/2; nose.position.set(0,0.075,0.095); headG.add(nose);
-  /* eyes: tiny, dark, correct scale */
+  /* eyes: white + iris + lid + brow, so a face still reads at phone size */
   [-1,1].forEach(function(s){
-    var eye=new T.Mesh(geo('eye',function(){return new T.SphereGeometry(0.0105,8,6);}),dark);
-    eye.scale.set(1,0.8,0.7); eye.position.set(s*0.036,0.096,0.083); headG.add(eye);
+    var white=new T.Mesh(geo('sclera',function(){return new T.SphereGeometry(0.0135,9,7);}),mat('#efe7dc',0.45));
+    white.scale.set(1,0.9,0.6); white.position.set(s*0.037,0.097,0.080); headG.add(white);
+    var iris=new T.Mesh(geo('iris',function(){return new T.SphereGeometry(0.0074,8,6);}),mat('#2b1e16',0.32));
+    iris.scale.set(1,1,0.62); iris.position.set(s*0.037,0.096,0.0905); headG.add(iris);
+    var lid=new T.Mesh(geo('lid',function(){return new T.BoxGeometry(0.031,0.005,0.007);}),mat(shade(e.skin,-0.30),0.8));
+    lid.position.set(s*0.037,0.1065,0.0855); lid.rotation.z=s*0.09; headG.add(lid);
+    var brow2=new T.Mesh(geo('brow2',function(){return new T.BoxGeometry(0.030,0.008,0.010);}),mat(e.hair,0.7));
+    brow2.position.set(s*0.038,0.1155,0.0855); brow2.rotation.z=-s*0.12; headG.add(brow2);
   });
-  /* brow shadow */
-  var brow=new T.Mesh(geo('brow',function(){return new T.BoxGeometry(0.075,0.008,0.012);}),mat(shade(e.skin,-0.22),0.8));
-  brow.position.set(0,0.112,0.086); headG.add(brow);
 
   /* hair / hijab */
   if(e.hijab){
@@ -607,9 +613,11 @@ function buildPerson(e){
     var drape=new T.Mesh(geo('drape',function(){return new T.CylinderGeometry(0.105,0.155,0.20,14,1,true);}),mat(e.hijab,0.9));
     drape.position.set(0,-0.055,-0.012); headG.add(drape);
   } else {
-    var capT=0.60, capR=0.103;
-    var cap=new T.Mesh(geo('haircap'+e.style,function(){return new T.SphereGeometry(capR,14,11,0,6.283,0,Math.PI*capT);}),hairM);
+    var capT=0.40, capR=0.103;
+    var cap=new T.Mesh(geo('haircap'+e.style,function(){return new T.SphereGeometry(capR,16,11,0,6.283,0,Math.PI*capT);}),hairM);
     cap.scale.set(1.02,1.12,1.05); cap.position.set(0,0.088,-0.004); cap.castShadow=true; headG.add(cap);
+    var back=new T.Mesh(geo('hairback',function(){return new T.SphereGeometry(capR*1.004,14,11,Math.PI*0.95,Math.PI*1.10,Math.PI*0.28,Math.PI*0.36);}),hairM);
+    back.scale.set(1.02,1.12,1.05); back.position.set(0,0.088,-0.004); back.castShadow=true; headG.add(back);
     if(e.style==='bun'){
       var bun=new T.Mesh(geo('bun',function(){return new T.SphereGeometry(0.048,10,8);}),hairM);
       bun.position.set(0,0.115,-0.098); headG.add(bun);
@@ -660,22 +668,31 @@ function buildPerson(e){
                H:new T.Vector3(side*0.115,0.30,0.42),H0:new T.Vector3(side*0.115,0.30,0.42)});
   });
 
-  /* legs */
+  /* legs: kept as references so they can swing when the person walks */
+  var legs=[];
   [-1,1].forEach(function(side){
     var hip=new T.Vector3(side*0.085,-0.02,0.02);
-    var knee=new T.Vector3(side*0.098,-0.055,0.40);
-    var ankle=new T.Vector3(side*0.10,-0.365,0.34);
-    var thigh=capsuleMesh(0.062,0.44,pants); placeSeg(thigh,hip,knee,0.062);
-    var shin=capsuleMesh(0.050,0.36,pants); placeSeg(shin,knee,ankle,0.050);
+    var thigh=capsuleMesh(0.062,0.44,pants);
+    var shin=capsuleMesh(0.050,0.36,pants);
     var foot=new T.Mesh(geo('foot',function(){return new T.BoxGeometry(0.09,0.055,0.22);}),mat('#1b1e22',0.9));
-    foot.position.set(side*0.10,-0.425,0.42); foot.castShadow=true;
+    foot.castShadow=true;
     hips.add(thigh); hips.add(shin); hips.add(foot);
+    legs.push({side:side,hip:hip,thigh:thigh,shin:shin,foot:foot,
+               kSeat:new T.Vector3(side*0.098,-0.055,0.40),
+               aSeat:new T.Vector3(side*0.10,-0.365,0.34),
+               fSeat:new T.Vector3(side*0.10,-0.425,0.42)});
+  });
+  legs.forEach(function(L){
+    placeSeg(L.thigh,L.hip,L.kSeat,0.062);
+    placeSeg(L.shin,L.kSeat,L.aSeat,0.050);
+    L.foot.position.copy(L.fSeat);
   });
 
   /* per-person animation state */
-  var P={g:g,hips:hips,headG:headG,arms:arms,
+  var P={g:g,hips:hips,headG:headG,arms:arms,legs:legs,
          phase:Math.random()*6.28, mode:'type', modeT:0, nextAct:3+Math.random()*12,
-         headYaw:0, headYawT:0, lean:0, leanT:0};
+         headYaw:0, headYawT:0, lean:0, leanT:0,
+         stand:0, walking:0, walkPhase:Math.random()*6.28};
 
   P.update=function(t,dt,status){
     var fast = status==='working';
@@ -690,11 +707,16 @@ function buildPerson(e){
       P.mode='type'; P.modeT=0;
     }
     var typ = fast?9.5:3.6, amp = fast?0.011:0.005;
+    var wk=P.walking||0, wph=P.walkPhase||0;
     P.arms.forEach(function(A,i){
       var H=A.H0.clone();
       var ph=P.phase+i*1.7;
       H.y += Math.sin(t*typ+ph)*amp;
       H.z += Math.cos(t*typ*0.7+ph)*amp*0.5;
+      if(wk>0.02){
+        var sw=Math.sin(wph+(A.side>0?Math.PI:0))*0.17*wk;
+        H.lerp(new T.Vector3(A.side*0.195,0.055,0.02+sw),wk);
+      }
       if(P.mode==='sip' && A.side>0){
         var k=Math.min(1,P.modeT/0.7)*Math.min(1,Math.max(0,(3.2-P.modeT)/0.7));
         H.lerp(new T.Vector3(0.075,0.66,0.16),k);
@@ -712,9 +734,27 @@ function buildPerson(e){
       A.thumb.position.copy(A.H).add(new T.Vector3(-A.side*0.038,0.012,0.06));
       A.thumb.rotation.set(0.4,0,-A.side*0.5);
     });
+    /* legs: seated fold, blended into a walk cycle once they are on their feet */
+    var k=P.stand;
+    P.legs.forEach(function(L){
+      var off=(L.side>0?Math.PI:0);
+      var th=0.42*Math.sin(wph+off)*wk;
+      var bend=0.30*Math.max(0,Math.sin(wph+off+1.15))*wk;
+      var kneeUp=L.hip.clone().add(new T.Vector3(0,-0.375*Math.cos(th),0.375*Math.sin(th)));
+      var psi=th-bend;
+      var ankUp=kneeUp.clone().add(new T.Vector3(0,-0.315*Math.cos(psi),0.315*Math.sin(psi)));
+      var knee=L.kSeat.clone().lerp(kneeUp,k);
+      var ank=L.aSeat.clone().lerp(ankUp,k);
+      placeSeg(L.thigh,L.hip,knee,0.062);
+      placeSeg(L.shin,knee,ank,0.050);
+      L.foot.position.set(ank.x,ank.y-0.045,ank.z+0.05);
+      L.foot.rotation.x=-psi*k;
+    });
     /* head */
     var yawT = fast? Math.sin(t*0.35+P.phase)*0.10 : Math.sin(t*0.33+P.phase)*0.30+Math.sin(t*0.11+P.phase*2)*0.12;
     if(P.mode==='look') yawT*=1.7;
+    yawT*=(1-wk);
+    if(P.faceYaw!=null) yawT=P.faceYaw;
     P.headYaw += (yawT-P.headYaw)*Math.min(1,dt*3.2);
     var nod = Math.sin(t*1.1+P.phase)*0.02;
     P.headG.rotation.y=P.headYaw;
@@ -722,8 +762,8 @@ function buildPerson(e){
     /* torso lean */
     var leanT = P.mode==='lean'? -0.10 : 0;
     P.lean += (leanT-P.lean)*Math.min(1,dt*2.4);
-    P.hips.rotation.x=P.lean;
-    P.hips.position.y=hipY+Math.sin(t*0.9+P.phase)*0.0022;
+    P.hips.rotation.x=P.lean+wk*0.06;
+    P.hips.position.y=hipY+k*(0.780-hipY)+Math.sin(t*0.9+P.phase)*0.0022+wk*Math.abs(Math.sin(wph))*0.012;
   };
   return P;
 }
@@ -773,16 +813,21 @@ function buildRoom(roomId){
     var chair=buildChair();
     grp.add(desk); grp.add(chair);
     var P=buildPerson(e);
-    P.g.position.set(0,0,-0.62);
-    grp.add(P.g);
+    /* the person hangs off a wrapper in room space, so they can get up and walk */
+    var yaw0=grp.rotation.y;
+    var px0=d.x-0.62*Math.sin(yaw0), pz0=d.z-0.62*Math.cos(yaw0);
+    var wrap=new T.Group();
+    wrap.position.set(px0,0,pz0); wrap.rotation.y=yaw0;
+    wrap.add(P.g);
+    g.add(wrap);
     var ledMat=new T.MeshBasicMaterial({color:new T.Color('#3a3f45')});
     var led=new T.Mesh(geo('led',function(){return new T.SphereGeometry(0.016,8,6);}),ledMat);
     led.position.set(-0.64,DESK.h+0.028,0.24); grp.add(led);
     grp.add(contact(0,0.005,0,1.9,1.3,0.38));
     g.add(grp);
-    var yaw=grp.rotation.y, px=d.x-0.62*Math.sin(yaw), pz=d.z-0.62*Math.cos(yaw);
-    stations[d.id]={group:grp,person:P,led:ledMat,glow:null,desk:d,room:roomId,px:px,pz:pz,
-                    anchor:new T.Vector3(px,1.16,pz)};
+    var yaw=grp.rotation.y;
+    stations[d.id]={group:grp,person:P,led:ledMat,glow:null,desk:d,room:roomId,
+                    px:px0,pz:pz0,wrap:wrap,yaw:yaw};
   });
   st.stations[roomId]=stations;
   return g;
@@ -844,8 +889,14 @@ function buildProxies(){
 
 /* tap a desk: the lens walks into that desk and the sheet opens on top of it */
 function enter(id){
-  if(!st.stations[st.room]||!st.stations[st.room][id]) return;
+  var s=stationOf(id); if(!s) return;
+  st.room=s.room;
   st.closeup=id;
+  /* put them back in the chair: the close-up frames the person, not an empty desk */
+  var P=s.person;
+  if(P&&P.st){ P.st.mode='sit'; P.st.t=0; P.st.next=18; P.stand=0; P.walking=0; }
+  if(s.wrap){ s.wrap.position.set(s.px,0,s.pz); s.wrap.rotation.y=s.yaw; }
+  applyVisibility(); applyViewLight();
   fitCamera(true);
   showBack(true);
   setTimeout(function(){ st.host.dispatchEvent(new CustomEvent('pick',{detail:id,bubbles:true})); }, 220);
@@ -857,7 +908,7 @@ function showBack(on){
   if(!b){
     b=document.createElement('button'); b.type='button'; b.className='r3d-back';
     b.innerHTML='↩ رجوع للغرفة';
-    b.addEventListener('click',function(){ st.closeup=null; fitCamera(true); showBack(false); });
+    b.addEventListener('click',function(){ st.closeup=null; applyVisibility(); applyViewLight(); fitCamera(true); showBack(false); });
     room.appendChild(b);
   }
   b.classList.toggle('on',!!on);
@@ -885,12 +936,19 @@ var _v3=null;
 function updateProxies(){
   if(!st.uiLayer||!_v3) return;
   var w=st.host.clientWidth||1, h=st.host.clientHeight||1;
+  if(st.closeup){
+    for(var z=0;z<ORDER.length;z++){ var dz=st.proxies[ORDER[z]]; if(dz) dz.style.display='none'; }
+    return;
+  }
+  var show=roomsShown();
   for(var i=0;i<ORDER.length;i++){
     var id=ORDER[i], d=st.proxies[id]; if(!d) continue;
-    var s=st.stations[st.room] && st.stations[st.room][id];
-    if(!s){ d.style.display='none'; continue; }
+    var s=stationOf(id);
+    if(!s||show.indexOf(s.room)<0){ d.style.display='none'; continue; }
     d.style.display='block';
-    _v3.copy(s.anchor).project(camera);
+    var off=ROFF[s.room];
+    var up=s.person&&s.person.walking>0.35?1.34:1.16;
+    _v3.set(s.wrap.position.x+off.x,up,s.wrap.position.z+off.z).project(camera);
     var x=(_v3.x*0.5+0.5)*w, y=(-_v3.y*0.5+0.5)*h;
     d.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0)';
   }
@@ -918,7 +976,7 @@ function setView(v){
   st.view=(v==='top'?'top':'angle');
   if(st.closeup){ st.closeup=null; showBack(false); }
   applyViewLight();
-  if(st.ready){ fitCamera(true); paintLabels(); }
+  if(st.ready){ applyVisibility(); fitCamera(true); paintLabels(); }
 }
 function applyViewLight(){
   ['a','b'].forEach(function(r){
@@ -927,16 +985,33 @@ function applyViewLight(){
     if(g.userData.wallExt) g.userData.wallExt.visible=(st.view!=='top');
   });
 }
-function paintRoom(){
+/* which stations belong to the desk id, in either room */
+function stationOf(id){
+  for(var r in st.stations){ if(st.stations.hasOwnProperty(r)&&st.stations[r]&&st.stations[r][id]) return st.stations[r][id]; }
+  return null;
+}
+/* rooms on screen: both of them in the plan view, one when we are inside a desk */
+function roomsShown(){
+  if(st.closeup){ var s=stationOf(st.closeup); if(s) return [s.room]; }
+  if(st.view==='top') return ['a','b'];
+  return [st.room];
+}
+function applyVisibility(){
+  var show=roomsShown();
   ['a','b'].forEach(function(r){
-    if(st.groups[r]) st.groups[r].visible=(r===st.room);
+    if(st.groups[r]) st.groups[r].visible=(show.indexOf(r)>=0);
   });
+  if(st.host){
+    st.host.dataset.room3d=st.room;
+    st.host.dataset.view3d=st.view+(st.closeup?'-close':'');
+  }
+}
+function paintRoom(){
+  applyVisibility();
   if(st.scene){
-    var bg = st.room==='a' ? new T.Color('#0d0b09') : new T.Color('#0b0f13');
-    st.scene.background=bg;
+    st.scene.background=new T.Color(st.view==='top'?'#0b0908':(st.room==='a'?'#0d0b09':'#0b0f13'));
     st.scene.fog=null;
   }
-  if(st.host) st.host.dataset.room3d=st.room;
   if(st.camera) fitCamera();
   applyViewLight();
   paintStates(); paintLabels();
@@ -948,19 +1023,23 @@ function easeIO(k){ return k<0.5 ? 2*k*k : 1-Math.pow(-2*k+2,2)/2; }
 
 /* the shot we want: a direction, a target and the box that must stay in frame */
 function camSpec(){
-  var spec={dir:new T.Vector3(0.26,0.56,0.79),target:new T.Vector3(0,0.85,0.10),
-            bmin:new T.Vector3(-3.50,0.00,-2.70),bmax:new T.Vector3(3.50,1.90,1.95)};
-  var stn=st.closeup&&st.stations[st.room]&&st.stations[st.room][st.closeup];
+  var off=ROFF[st.room]||{x:0,z:0};
+  var spec={dir:new T.Vector3(0.26,0.56,0.79),target:new T.Vector3(off.x,0.85,off.z+0.10),
+            bmin:new T.Vector3(off.x-3.50,0.00,off.z-2.70),bmax:new T.Vector3(off.x+3.50,1.90,off.z+1.95)};
+  var stn=st.closeup?stationOf(st.closeup):null;
   if(stn){
-    spec.dir.set(0.18,0.46,0.87);
-    spec.target.set(stn.px,0.95,stn.pz);
-    spec.bmin.set(stn.px-0.46,0.34,stn.pz-0.46);
-    spec.bmax.set(stn.px+0.46,1.40,stn.pz+0.46);
+    var so=ROFF[stn.room]||{x:0,z:0};
+    /* 3/4 view from the far side of the desk, so the face is the subject */
+    spec.dir.set(-0.60,0.54,-0.58);
+    spec.target.set(stn.px+so.x,1.04,stn.pz+so.z);
+    spec.bmin.set(stn.px+so.x-0.27,0.74,stn.pz+so.z-0.27);
+    spec.bmax.set(stn.px+so.x+0.27,1.34,stn.pz+so.z+0.27);
   } else if(st.view==='top'){
-    spec.dir.set(0.0,0.985,0.17);
-    spec.target.set(0,0.20,-0.10);
-    spec.bmin.set(-3.15,0.00,-2.60);
-    spec.bmax.set(3.15,0.30,2.80);
+    /* both rooms in one plan: a behind b in world space, camera nearly straight down */
+    spec.dir.set(0.0,0.93,0.37);
+    spec.target.set(0,0.20,-3.60);
+    spec.bmin.set(-3.25,0.00,-10.15);
+    spec.bmax.set(3.25,0.45,1.95);
   }
   spec.dir.normalize();
   return spec;
@@ -1009,6 +1088,19 @@ function solveCam(spec){
   return {pos:target.clone().addScaledVector(spec.dir,d),target:target};
 }
 
+/* the close-up gets its own fill light, aimed from the camera side of the face */
+function paintFill(){
+  if(!st.fill) return;
+  var stn=st.closeup?stationOf(st.closeup):null;
+  if(!stn){ st.fill.intensity=0; return; }
+  var off=ROFF[stn.room]||{x:0,z:0};
+  var px=stn.px+off.x, pz=stn.pz+off.z;
+  st.fill.position.set(px-1.1,2.0,pz-1.7);
+  st.fill.target.position.set(px,1.10,pz);
+  st.fill.target.updateMatrixWorld();
+  st.fill.intensity=1.35;
+}
+
 /* move the lens; animate=true glides there instead of cutting */
 function fitCamera(animate){
   if(!st.camera) return;
@@ -1022,6 +1114,7 @@ function fitCamera(animate){
     st.anim=null;
   }
   CAM_BASE.copy(sol.pos); CAM_TARGET.copy(sol.target); CAM_LOOK.copy(sol.target);
+  paintFill();
   if(!animate){ st.camera.position.copy(sol.pos); st.camera.lookAt(sol.target); st.camera.updateMatrixWorld(true); }
 }
 
@@ -1037,6 +1130,10 @@ function mountNow(host,castData){
   var w=host.clientWidth||390, h=host.clientHeight||470;
   st.camera=new T.PerspectiveCamera(38,w/Math.max(1,h),0.1,80);
   camera=st.camera;
+  /* a soft fill that only comes on for a desk close-up, so the face reads */
+  st.fill=new T.DirectionalLight('#ffe2c2',0);
+  st.fill.castShadow=false;
+  st.scene.add(st.fill); st.scene.add(st.fill.target);
 
   st.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false});
   st.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
@@ -1056,6 +1153,7 @@ function mountNow(host,castData){
   ['a','b'].forEach(function(r){
     var g=buildRoom(r);
     addLights(r,g);
+    g.position.set(ROFF[r].x,0,ROFF[r].z);
     g.visible=(r===st.room);
     st.scene.add(g);
     st.groups[r]=g;
@@ -1122,6 +1220,71 @@ function resize(){
   fitCamera();
 }
 
+/* ---------------- people on their feet ---------------- */
+var WALK_PTS={a:[{x:2.55,z:-0.20},{x:-2.55,z:-0.05},{x:1.50,z:2.15}],
+              b:[{x:-2.45,z:-0.15},{x:2.45,z:-0.05},{x:1.50,z:2.15}]};
+/* every so often someone gets up, walks to another spot in the room and comes back */
+function stroll(s,dt){
+  var P=s.person; if(!P||!s.wrap) return;
+  if(!P.st) P.st={mode:'sit',t:0,next:8+Math.random()*26,goal:null,leg:'out',wait:0};
+  var S=P.st, cur=s.wrap.position;
+  S.t+=dt;
+  if(S.mode==='sit'){
+    P.stand=Math.max(0,P.stand-dt*2.6);
+    P.walking=0;
+    cur.set(s.px,0,s.pz); s.wrap.rotation.y=s.yaw;
+    S.next-=dt;
+    if(S.next<=0&&st.closeup!==s.desk.id){
+      var pts=WALK_PTS[s.room]||WALK_PTS.a;
+      var p=pts[(Math.random()*pts.length)|0];
+      var tgt=new T.Vector3(p.x,0,p.z);
+      if(tgt.distanceTo(new T.Vector3(s.px,0,s.pz))>0.9){ S.goal=tgt; S.mode='rise'; S.t=0; S.leg='out'; }
+      else S.next=8;
+    }
+    return;
+  }
+  if(S.mode==='rise'){
+    P.stand=Math.min(1,P.stand+dt*2.4);
+    P.walking=0;
+    if(S.t>0.42){ S.mode='walk'; S.t=0; }
+    return;
+  }
+  if(S.mode==='walk'){
+    var d=new T.Vector3(S.goal.x-cur.x,0,S.goal.z-cur.z);
+    var len=d.length();
+    if(len<0.05){
+      P.walking=0;
+      if(S.leg==='out'){ S.mode='idle'; S.t=0; S.wait=1.8+Math.random()*2.6; }
+      else { S.mode='settle'; S.t=0; }
+      return;
+    }
+    d.multiplyScalar(1/len);
+    var step=Math.min(len,0.62*dt);
+    cur.x+=d.x*step; cur.z+=d.z*step;
+    var want=Math.atan2(d.x,d.z);
+    var dy=((want-s.wrap.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;
+    s.wrap.rotation.y+=dy*Math.min(1,dt*7);
+    P.walkPhase+=dt*5.6;
+    P.walking=1; P.stand=1;
+    return;
+  }
+  if(S.mode==='idle'){
+    P.walking=0;
+    if(S.t>S.wait){ S.leg='back'; S.goal=new T.Vector3(s.px,0,s.pz); S.mode='walk'; S.t=0; }
+    return;
+  }
+  if(S.mode==='settle'){
+    P.walking=0;
+    P.stand=Math.max(0,P.stand-dt*2.6);
+    var dy2=((s.yaw-s.wrap.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;
+    s.wrap.rotation.y+=dy2*Math.min(1,dt*6);
+    cur.x+=(s.px-cur.x)*Math.min(1,dt*4);
+    cur.z+=(s.pz-cur.z)*Math.min(1,dt*4);
+    if(P.stand<=0.01){ S.mode='sit'; S.t=0; S.next=11+Math.random()*26; S.leg='out'; }
+    return;
+  }
+}
+
 /* ---------------- loop ---------------- */
 function frame(now){
   st.raf=requestAnimationFrame(frame);
@@ -1130,10 +1293,21 @@ function frame(now){
   var dt=st.last?Math.min(0.06,(now-st.last)/1000):0.016;
   st.last=now;
 
-  var ss=st.stations[st.room]||{};
-  for(var id in ss){
-    if(!ss.hasOwnProperty(id)) continue;
-    ss[id].person.update(t,dt,ss[id].status);
+  var shown=roomsShown();
+  for(var ri=0;ri<shown.length;ri++){
+    var ss=st.stations[shown[ri]]||{};
+    for(var id in ss){
+      if(!ss.hasOwnProperty(id)) continue;
+      stroll(ss[id],dt);
+      if(st.closeup===id){
+        var so=ROFF[ss[id].room]||{x:0,z:0}, wp=ss[id].wrap.position;
+        var hx=camera.position.x-(wp.x+so.x), hz=camera.position.z-(wp.z+so.z);
+        var ha=Math.atan2(hx,hz)-ss[id].wrap.rotation.y;
+        ha=((ha+Math.PI*3)%(Math.PI*2))-Math.PI;
+        ss[id].person.faceYaw=Math.max(-0.9,Math.min(0.9,ha));
+      } else ss[id].person.faceYaw=null;
+      ss[id].person.update(t,dt,ss[id].status);
+    }
   }
 
   if(st.anim){
@@ -1193,7 +1367,12 @@ var Scene3D={
   setStates:function(m){ st.states=m||{}; if(st.ready) paintStates(); },
   setRoom:function(r){ st.room=(r==='b'?'b':'a'); if(st.ready) paintRoom(); },
   walk:function(){},
-  closeup:function(id){ st.closeup=id||null; if(st.ready) fitCamera(true); },
+  /* debug hook: send everyone for a stroll right now (used for stills) */
+  nudge:function(n){ var all=[]; ['a','b'].forEach(function(r){ var ss=st.stations[r]; if(!ss) return;
+    Object.keys(ss).forEach(function(id){ if(ss[id].person) all.push(ss[id].person); }); });
+    all.sort(function(){ return Math.random()-0.5; });
+    all.slice(0,n==null?all.length:n).forEach(function(P){ if(P.st){ P.st.mode='sit'; P.st.next=0; } }); },
+  closeup:function(id){ st.closeup=id||null; if(id){ var s=stationOf(id); if(s) st.room=s.room; } if(st.ready){ applyVisibility(); fitCamera(true); } },
   view:function(v){ setView(v); },
   bench:function(px){ if(!st.renderer) return false;
     var w=st.host.clientWidth||390,h=st.host.clientHeight||470;

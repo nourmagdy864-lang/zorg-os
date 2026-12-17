@@ -519,3 +519,12 @@ svg.scene[data-room="b"] g[data-room="a"]{display:none}
   background:rgba(10,11,13,.62);border:1px solid rgba(255,255,255,.10);
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .r3d-back.on{display:block}
+
+/* plan view: both rooms on screen at once, so the tags get smaller and tighter */
+[data-view3d="top"] .station.emp{width:62px;height:62px;margin:-31px 0 0 -31px}
+[data-view3d="top"] .station.emp .nm{font-size:8px;padding:2px 5px;bottom:-9px}
+[data-view3d="top"] .station.emp .st{font-size:7px;max-width:64px;bottom:-19px;padding:1px 4px}
+[data-view3d="top"] .station.emp .wk{display:none!important}
+
+/* the plan view shows both rooms, so the room switch has nothing to switch */
+#roomInner[data-view3d="top"] ~ .rooms{display:none}
