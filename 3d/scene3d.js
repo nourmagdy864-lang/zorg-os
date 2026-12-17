@@ -636,7 +636,7 @@ function buildPerson(e){
   /* hair / hijab */
   if(e.hijab){
     var hij=new T.Mesh(geo('hijab',function(){
-      return new T.SphereGeometry(0.114,16,12,Math.PI*0.80,Math.PI*1.40,0,Math.PI*0.94);
+      return new T.SphereGeometry(0.114,18,13,Math.PI*0.67,Math.PI*1.66,0,Math.PI*0.94);
     }),mat(e.hijab,0.9));
     hij.scale.set(1,1.05,1.02); hij.position.set(0,0.086,0); hij.castShadow=true; headG.add(hij);
     var drape=new T.Mesh(geo('drape',function(){return new T.CylinderGeometry(0.105,0.155,0.20,14,1,true);}),mat(e.hijab,0.9));
@@ -645,15 +645,15 @@ function buildPerson(e){
     /* one shell that follows the skull: proud of it everywhere (no coplanar surface),
        rim thinned so there is no flat plate edge, tipped back so the front hairline
        sits above the brow and the back stops at the nape */
-    var hairScale = e.style==='buzz'?0.972:(e.style==='curly'?1.025:1.0);
+    var hairScale = e.style==='curly'?1.02:1.0;
     var hair=new T.Mesh(geo('hair',function(){
       var pr=[[0.000,0.015],[0.104,0.017],[0.1125,0.020],[0.1110,0.026],[0.1083,0.036],
-              [0.1028,0.050],[0.0908,0.070],[0.0708,0.090],[0.0395,0.106],[0.000,0.1228]];
+              [0.1030,0.050],[0.0915,0.070],[0.0720,0.090],[0.0470,0.109],[0.000,0.1265]];
       return new T.LatheGeometry(pr.map(function(q){return new T.Vector2(q[0],q[1]);}),28);
     }),new T.MeshStandardMaterial({color:new T.Color(e.hair),roughness:0.70,metalness:0,side:T.DoubleSide}));
     hair.scale.set(hairScale,hairScale,hairScale);
     hair.position.set(0,0.090,-0.006);
-    hair.rotation.x=-0.10;
+    hair.rotation.x=-0.03;
     hair.castShadow=true; headG.add(hair);
     if(e.style==='bun'){
       var bun=new T.Mesh(geo('bun',function(){return new T.SphereGeometry(0.050,12,10);}),hairM);
@@ -1404,7 +1404,11 @@ var Scene3D={
     Object.keys(ss).forEach(function(id){ if(ss[id].person) all.push(ss[id].person); }); });
     all.sort(function(){ return Math.random()-0.5; });
     all.slice(0,n==null?all.length:n).forEach(function(P){ if(P.st){ P.st.mode='sit'; P.st.next=0; } }); },
-  closeup:function(id){ st.closeup=id||null; if(id){ var s=stationOf(id); if(s) st.room=s.room; } if(st.ready){ applyVisibility(); fitCamera(true); } },
+  closeup:function(id){ st.closeup=id||null;
+    if(id){ var s=stationOf(id); if(s){ st.room=s.room;
+      var P=s.person; if(P&&P.st){ P.st.mode='sit'; P.st.t=0; P.st.next=18; P.stand=0; P.walking=0; }
+      if(s.wrap){ s.wrap.position.set(s.px,0,s.pz); s.wrap.rotation.y=s.yaw; } } }
+    if(st.ready){ applyVisibility(); fitCamera(false); } },
   view:function(v){ setView(v); },
   bench:function(px){ if(!st.renderer) return false;
     var w=st.host.clientWidth||390,h=st.host.clientHeight||470;
