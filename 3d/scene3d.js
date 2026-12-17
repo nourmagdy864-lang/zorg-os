@@ -579,30 +579,59 @@ function buildPerson(e){
   neck.position.set(0,0.575,0.008); hips.add(neck);
 
   var headG=new T.Group(); headG.position.set(0,0.60,0.006); hips.add(headG);
-  var head=new T.Mesh(geo('head',function(){return new T.SphereGeometry(0.098,16,13);}),skin);
-  head.scale.set(1,1.16,1.03); head.position.set(0,0.088,0); head.castShadow=true; headG.add(head);
-  /* jaw taper */
-  var jaw=new T.Mesh(geo('jaw',function(){return new T.SphereGeometry(0.078,12,9);}),skin);
-  jaw.scale.set(1,0.9,1.0); jaw.position.set(0,0.028,0.012); headG.add(jaw);
-  /* ears */
+  /* skull as an ellipsoid; every feature is placed against its surface */
+  var HR={x:0.098*0.98,y:0.098*1.12,z:0.098*1.03,cy:0.090};
+  function surfZ(x,y){
+    var k=1-Math.pow(x/HR.x,2)-Math.pow((y-HR.cy)/HR.y,2);
+    return k>0?HR.z*Math.sqrt(k):0;
+  }
+  var head=new T.Mesh(geo('head',function(){return new T.SphereGeometry(0.098,20,15);}),skin);
+  head.scale.set(0.98,1.12,1.03); head.position.set(0,HR.cy,0); head.castShadow=true; headG.add(head);
+  /* jaw and chin give the lower face a shape instead of a ball */
+  var jaw=new T.Mesh(geo('jaw',function(){return new T.SphereGeometry(0.082,14,11);}),skin);
+  jaw.scale.set(0.86,0.72,0.88); jaw.position.set(0,0.030,0.004); headG.add(jaw);
+  var chin=new T.Mesh(geo('chin',function(){return new T.SphereGeometry(0.036,11,9);}),skin);
+  chin.scale.set(1.10,0.78,0.80); chin.position.set(0,0.014,surfZ(0,0.014)-0.012); headG.add(chin);
   [-1,1].forEach(function(s){
-    var ear=new T.Mesh(geo('ear',function(){return new T.SphereGeometry(0.019,7,6);}),skinD);
-    ear.scale.set(0.6,1.1,0.9); ear.position.set(s*0.093,0.085,-0.004); headG.add(ear);
+    var ch=new T.Mesh(geo('cheek',function(){return new T.SphereGeometry(0.032,10,8);}),skin);
+    ch.scale.set(0.95,0.66,0.52); ch.position.set(s*0.050,0.054,surfZ(0.050,0.054)-0.015); headG.add(ch);
+    var ear=new T.Mesh(geo('ear',function(){return new T.SphereGeometry(0.024,9,8);}),skinD);
+    ear.scale.set(0.44,1.02,0.80); ear.position.set(s*0.094,0.086,-0.006); headG.add(ear);
+    var lobe=new T.Mesh(geo('lobe',function(){return new T.SphereGeometry(0.011,7,6);}),skinD);
+    lobe.scale.set(0.44,0.78,0.66); lobe.position.set(s*0.093,0.066,-0.004); headG.add(lobe);
   });
-  /* nose */
-  var nose=new T.Mesh(geo('nose',function(){return new T.ConeGeometry(0.017,0.036,7);}),skinD);
-  nose.rotation.x=Math.PI/2; nose.position.set(0,0.075,0.095); headG.add(nose);
-  /* eyes: white + iris + lid + brow, so a face still reads at phone size */
+  /* nose: bridge, tip, wings */
+  var bridge=new T.Mesh(geo('bridge',function(){return new T.BoxGeometry(0.016,0.056,0.016);}),skin);
+  bridge.position.set(0,0.084,surfZ(0,0.084)-0.008); bridge.rotation.x=-0.08; headG.add(bridge);
+  var tip=new T.Mesh(geo('nosetip',function(){return new T.SphereGeometry(0.0165,10,9);}),skin);
+  tip.scale.set(1,0.86,0.94); tip.position.set(0,0.062,surfZ(0,0.062)-0.004); headG.add(tip);
   [-1,1].forEach(function(s){
-    var white=new T.Mesh(geo('sclera',function(){return new T.SphereGeometry(0.0135,9,7);}),mat('#efe7dc',0.45));
-    white.scale.set(1,0.9,0.6); white.position.set(s*0.037,0.097,0.080); headG.add(white);
-    var iris=new T.Mesh(geo('iris',function(){return new T.SphereGeometry(0.0074,8,6);}),mat('#2b1e16',0.32));
-    iris.scale.set(1,1,0.62); iris.position.set(s*0.037,0.096,0.0905); headG.add(iris);
-    var lid=new T.Mesh(geo('lid',function(){return new T.BoxGeometry(0.031,0.005,0.007);}),mat(shade(e.skin,-0.30),0.8));
-    lid.position.set(s*0.037,0.1065,0.0855); lid.rotation.z=s*0.09; headG.add(lid);
-    var brow2=new T.Mesh(geo('brow2',function(){return new T.BoxGeometry(0.030,0.008,0.010);}),mat(e.hair,0.7));
-    brow2.position.set(s*0.038,0.1155,0.0855); brow2.rotation.z=-s*0.12; headG.add(brow2);
+    var wing=new T.Mesh(geo('wing',function(){return new T.SphereGeometry(0.0095,8,7);}),skinD);
+    wing.scale.set(0.92,0.78,0.86); wing.position.set(s*0.0145,0.056,surfZ(0.0145,0.056)-0.003); headG.add(wing);
   });
+  /* eyes: almond sclera set into the socket, small iris, lid crease, brow */
+  var eyeY=0.092, eyeX=0.038, ez=surfZ(eyeX,eyeY);
+  [-1,1].forEach(function(s){
+    var white=new T.Mesh(geo('sclera',function(){return new T.SphereGeometry(0.0118,11,9);}),mat('#e8e1d6',0.40));
+    white.scale.set(1.10,0.86,0.55); white.position.set(s*eyeX,eyeY,ez-0.0030); headG.add(white);
+    var iris=new T.Mesh(geo('iris',function(){return new T.SphereGeometry(0.0050,9,8);}),mat('#3b2b1f',0.34));
+    iris.scale.set(1,1,0.55); iris.position.set(s*eyeX,eyeY-0.0004,ez+0.0018); headG.add(iris);
+    var crease=new T.Mesh(geo('crease',function(){return new T.BoxGeometry(0.029,0.0055,0.009);}),mat(shade(e.skin,-0.20),0.75));
+    crease.position.set(s*eyeX,eyeY+0.0096,ez-0.0015); crease.rotation.z=s*0.09; headG.add(crease);
+    var lash=new T.Mesh(geo('lash',function(){return new T.BoxGeometry(0.026,0.0024,0.006);}),mat(shade(e.hair,-0.06),0.72));
+    lash.position.set(s*eyeX,eyeY+0.0055,ez+0.0010); lash.rotation.z=s*0.10; headG.add(lash);
+    var browY=0.1068, bz=surfZ(eyeX,browY);
+    var brow=new T.Mesh(geo('brow',function(){return new T.BoxGeometry(0.032,0.0068,0.010);}),mat(e.hair,0.74));
+    brow.position.set(s*(eyeX+0.001),browY,bz-0.003); brow.rotation.z=-s*0.03; brow.rotation.y=-s*0.10; headG.add(brow);
+  });
+  /* mouth: neutral, closed, lips built out from the face surface */
+  var mz=surfZ(0,0.041);
+  var upLip=new T.Mesh(geo('uplip',function(){return new T.BoxGeometry(0.030,0.0058,0.009);}),mat(shade(e.skin,-0.13),0.7));
+  upLip.position.set(0,0.0450,mz-0.0015); headG.add(upLip);
+  var lipLine=new T.Mesh(geo('lipLine',function(){return new T.BoxGeometry(0.028,0.0030,0.008);}),mat('#5d3229',0.65));
+  lipLine.position.set(0,0.0408,mz+0.0008); headG.add(lipLine);
+  var loLip=new T.Mesh(geo('lolip',function(){return new T.BoxGeometry(0.026,0.0062,0.009);}),mat(shade(e.skin,-0.08),0.7));
+  loLip.position.set(0,0.0364,mz-0.0015); headG.add(loLip);
 
   /* hair / hijab */
   if(e.hijab){
@@ -613,7 +642,7 @@ function buildPerson(e){
     var drape=new T.Mesh(geo('drape',function(){return new T.CylinderGeometry(0.105,0.155,0.20,14,1,true);}),mat(e.hijab,0.9));
     drape.position.set(0,-0.055,-0.012); headG.add(drape);
   } else {
-    var capT=0.40, capR=0.103;
+    var capT=0.34, capR=0.103;
     var cap=new T.Mesh(geo('haircap'+e.style,function(){return new T.SphereGeometry(capR,16,11,0,6.283,0,Math.PI*capT);}),hairM);
     cap.scale.set(1.02,1.12,1.05); cap.position.set(0,0.088,-0.004); cap.castShadow=true; headG.add(cap);
     var back=new T.Mesh(geo('hairback',function(){return new T.SphereGeometry(capR*1.004,14,11,Math.PI*0.95,Math.PI*1.10,Math.PI*0.28,Math.PI*0.36);}),hairM);
@@ -633,13 +662,8 @@ function buildPerson(e){
       cap.scale.set(0.99,1.02,1.0); cap.position.y=0.096;
     }
     if(e.beard){
-      var bd=new T.Mesh(geo('beard',function(){return new T.SphereGeometry(0.082,12,9);}),hairM);
-      bd.scale.set(0.94,0.9,0.9); bd.position.set(0,0.016,0.012); headG.add(bd);
-      var mouth=new T.Mesh(geo('mouth',function(){return new T.BoxGeometry(0.030,0.006,0.008);}),mat('#2a1a16',0.7));
-      mouth.position.set(0,0.040,0.078); headG.add(mouth);
-    } else {
-      var mouth2=new T.Mesh(geo('mouth2',function(){return new T.BoxGeometry(0.026,0.005,0.008);}),mat('#5a3630',0.7));
-      mouth2.position.set(0,0.040,0.080); headG.add(mouth2);
+      var bd=new T.Mesh(geo('beard',function(){return new T.SphereGeometry(0.084,14,11);}),hairM);
+      bd.scale.set(0.92,0.70,0.86); bd.position.set(0,0.024,0.000); headG.add(bd);
     }
     if(e.glasses){
       var gm=mat('#20262c',0.4,0.3);
@@ -656,16 +680,16 @@ function buildPerson(e){
   var arms=[];
   [-1,1].forEach(function(side){
     var S=new T.Vector3(side*0.172,0.487,0.012);
-    var upper=capsuleMesh(0.048,0.29,sleeve);
-    var fore=capsuleMesh(0.040,0.27,sleeve);
-    var hand=new T.Mesh(geo('hand',function(){return new T.BoxGeometry(0.072,0.030,0.135);}),skin);
+    var upper=capsuleMesh(0.044,0.29,sleeve);
+    var fore=capsuleMesh(0.036,0.27,sleeve);
+    var hand=new T.Mesh(geo('hand',function(){return new T.BoxGeometry(0.062,0.026,0.118);}),skin);
     hand.castShadow=true;
     var thumb=new T.Mesh(geo('thumb',function(){return new T.CapsuleGeometry(0.011,0.05,2,6);}),skin);
     hips.add(upper); hips.add(fore); hips.add(hand); hips.add(thumb);
     var sh=new T.Mesh(geo('shoulder',function(){return new T.SphereGeometry(0.058,10,8);}),sleeve);
     sh.position.copy(S); sh.castShadow=true; hips.add(sh);
     arms.push({side:side,S:S,upper:upper,fore:fore,hand:hand,thumb:thumb,
-               H:new T.Vector3(side*0.115,0.30,0.42),H0:new T.Vector3(side*0.115,0.30,0.42)});
+               H:new T.Vector3(side*0.105,0.285,0.375),H0:new T.Vector3(side*0.105,0.285,0.375)});
   });
 
   /* legs: kept as references so they can swing when the person walks */
@@ -729,8 +753,8 @@ function buildPerson(e){
       var E=ikElbow(A.S,A.H,0.27,0.25,new T.Vector3(A.side*1,-0.45,-0.25));
       placeSeg(A.upper,A.S,E,0.048);
       placeSeg(A.fore,E,A.H,0.040);
-      A.hand.position.copy(A.H).add(new T.Vector3(0,0.012,0.045));
-      A.hand.rotation.set(-0.12,0,0);
+      A.hand.position.copy(A.H).add(new T.Vector3(0,0.008,0.036));
+      A.hand.rotation.set(-0.28,-A.side*0.10,0);
       A.thumb.position.copy(A.H).add(new T.Vector3(-A.side*0.038,0.012,0.06));
       A.thumb.rotation.set(0.4,0,-A.side*0.5);
     });
@@ -1030,16 +1054,16 @@ function camSpec(){
   if(stn){
     var so=ROFF[stn.room]||{x:0,z:0};
     /* 3/4 view from the far side of the desk, so the face is the subject */
-    spec.dir.set(-0.60,0.54,-0.58);
+    spec.dir.set(-0.30,0.50,-0.81);
     spec.target.set(stn.px+so.x,1.04,stn.pz+so.z);
     spec.bmin.set(stn.px+so.x-0.27,0.74,stn.pz+so.z-0.27);
     spec.bmax.set(stn.px+so.x+0.27,1.34,stn.pz+so.z+0.27);
   } else if(st.view==='top'){
     /* both rooms in one plan: a behind b in world space, camera nearly straight down */
     spec.dir.set(0.0,0.93,0.37);
-    spec.target.set(0,0.20,-3.60);
-    spec.bmin.set(-3.25,0.00,-10.15);
-    spec.bmax.set(3.25,0.45,1.95);
+    spec.target.set(0,0.60,-3.00);
+    spec.bmin.set(-3.62,0.00,-8.75);
+    spec.bmax.set(3.62,2.70,2.60);
   }
   spec.dir.normalize();
   return spec;
@@ -1378,6 +1402,23 @@ var Scene3D={
     var w=st.host.clientWidth||390,h=st.host.clientHeight||470;
     st.renderer.setSize(px||w,px||h,false); st.quality=9; st.frames=0; st.acc=0; return true; },
   POS:POS, COFFEE:COFFEE, ORDER:ORDER,
+  probe:function(){
+    if(!st.camera) return null;
+    var o={y:[9,-9],x:[9,-9]};
+    ['a','b'].forEach(function(r){ var ss=st.stations[r]; if(!ss) return;
+      Object.keys(ss).forEach(function(id){
+        var s=ss[id], bb=new T.Box3().setFromObject(s.group); bb.expandByObject(s.wrap);
+        [[bb.min.x,bb.max.y,bb.min.z],[bb.min.x,bb.max.y,bb.max.z],[bb.max.x,bb.max.y,bb.min.z],
+         [bb.max.x,bb.max.y,bb.max.z],[bb.min.x,bb.min.y,bb.min.z],[bb.max.x,bb.min.y,bb.max.z]].forEach(function(p){
+          var v=new T.Vector3(p[0],p[1],p[2]).project(st.camera);
+          if(v.y<o.y[0])o.y[0]=v.y; if(v.y>o.y[1])o.y[1]=v.y;
+          if(v.x<o.x[0])o.x[0]=v.x; if(v.x>o.x[1])o.x[1]=v.x;
+        });
+      });
+    });
+    o.y=[+o.y[0].toFixed(3),+o.y[1].toFixed(3)]; o.x=[+o.x[0].toFixed(3),+o.x[1].toFixed(3)];
+    return o;
+  },
   debug:function(){ return {ready:st.ready,quality:st.quality,fps:st.fpsAvg||null,
     info:st.renderer?st.renderer.info.render:null,
     host:st.host?[st.host.clientWidth,st.host.clientHeight]:null,
