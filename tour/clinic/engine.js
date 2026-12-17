@@ -76,6 +76,25 @@ function floorTex(tint,dark){
     if(tint){ x.fillStyle=tint; x.fillRect(0,0,w,h); }
   },[2.2,1.6]);
 }
+function tileTex(tint){
+  return tex(512,512,function(x,w,h){
+    var R=rnd(17);
+    x.fillStyle='#cfdadd'; x.fillRect(0,0,w,h);
+    var s=128;
+    for(var r=0;r<4;r++){ for(var c=0;c<4;c++){
+      var px=c*s, py=r*s, b=230+R()*8;
+      var g=x.createLinearGradient(px,py,px+s,py+s);
+      g.addColorStop(0,'rgb('+Math.round(b+6)+','+Math.round(b+9)+','+Math.round(b+9)+')');
+      g.addColorStop(1,'rgb('+Math.round(b-10)+','+Math.round(b-6)+','+Math.round(b-5)+')');
+      x.fillStyle=g; x.fillRect(px+2.5,py+2.5,s-5,s-5);
+      for(var i=0;i<40;i++){
+        x.fillStyle='rgba(150,172,178,'+(0.02+R()*0.05).toFixed(3)+')';
+        x.fillRect(px+3+R()*(s-12),py+3+R()*(s-12),2+R()*9,1.4);
+      }
+    }}
+    if(tint){ x.fillStyle=tint; x.fillRect(0,0,w,h); }
+  },[2.2,1.6]);
+}
 function woodTex(){
   return tex(256,256,function(x,w,h){
     var R=rnd(23);
@@ -168,7 +187,7 @@ function initTex(){
     t.repeat.set(ROOM.w/3.2,ROOM.d/3.25); t.needsUpdate=true; return t; };
   TX.contact=contactTex();
   TX.wood=woodTex();
-  TX.floorA=rep(floorTex(V.floorTint||null,false));
+  TX.floorA=rep(V.floorStyle==='tile'?tileTex(V.floorTint||null):floorTex(V.floorTint||null,false));
   TX.floorB=rep(floorTex('rgba(40,58,70,.20)',true));
   TX.wallA=wallTex(PAL.wall);
   TX.wallB=wallTex('#3f474e');
@@ -378,14 +397,15 @@ function buildShell(){
     backSeg((win.x1-win.x0),(top-win.y1),(win.x0+win.x1)/2,win.y1);
     var sky=tex(256,256,function(x,W,H){
       var gr=x.createLinearGradient(0,0,0,H);
-      gr.addColorStop(0,PAL.sky); gr.addColorStop(0.5,shade(PAL.sky,-0.18)); gr.addColorStop(1,shade(PAL.sky,-0.55));
+      var sd=(V.skyDepth==null?1:V.skyDepth);
+      gr.addColorStop(0,PAL.sky); gr.addColorStop(0.5,shade(PAL.sky,-0.18*sd)); gr.addColorStop(1,shade(PAL.sky,-0.55*sd));
       x.fillStyle=gr; x.fillRect(0,0,W,H);
       var R=rnd(41);
       for(var i=0;i<22;i++){
         var bh=20+R()*80, bw=10+R()*30, bx=R()*W;
-        x.fillStyle='rgba(30,22,20,'+(0.3+R()*0.4).toFixed(2)+')'; x.fillRect(bx,H-bh,bw,bh);
+        x.fillStyle='rgba(30,22,20,'+((0.3+R()*0.4)*(V.buildingAlpha==null?1:V.buildingAlpha)).toFixed(2)+')'; x.fillRect(bx,H-bh,bw,bh);
       }
-      x.fillStyle='rgba(20,16,14,.5)'; x.fillRect(0,H-14,W,14);
+      x.fillStyle='rgba(20,16,14,'+(0.5*(V.buildingAlpha==null?1:V.buildingAlpha)).toFixed(2)+')'; x.fillRect(0,H-14,W,14);
     });
     var glass=new T.Mesh(new T.PlaneGeometry(win.x1-win.x0,win.y1-win.y0),new T.MeshBasicMaterial({map:sky}));
     glass.position.set((win.x0+win.x1)/2,(win.y0+win.y1)/2,-d/2-0.02); g.add(glass);
@@ -993,7 +1013,7 @@ function buildSpots(){
 
 /* ---------------- lights ---------------- */
 function addLights(g){
-  var hemi=new T.HemisphereLight(PAL.hemiSky,PAL.hemiGround,1.05); g.add(hemi); st.hemi=hemi;
+  var hemi=new T.HemisphereLight(PAL.hemiSky,PAL.hemiGround,(V.hemiBase==null?1.05:V.hemiBase)); g.add(hemi); st.hemi=hemi;
   var key=new T.DirectionalLight(PAL.key,2.55);
   key.position.set(1.8,4.4,-6.4); key.target.position.set(0,0.6,0.4);
   key.castShadow=true; key.shadow.mapSize.set(1024,1024);
@@ -1046,19 +1066,22 @@ function updateProxies(){
     items.push({d:d,x:(_v3.x*0.5+0.5)*w,y:(-_v3.y*0.5+0.5)*h});
   });
   /* keep labels apart: push a colliding pill upward until it clears the ones already placed */
-  var placed=[], LW=76, LH=26;
+  var placed=[];
   items.sort(function(a,b){ return a.y-b.y; });
   items.forEach(function(it){
     var x=it.x, y=it.y, guard=0;
+    var nm=it.d.querySelector?it.d.querySelector('.nm'):null;
+    var pw=(nm&&nm.offsetWidth)||78, ph=(nm&&nm.offsetHeight)||24;
     function hits(yy){
+      var cy=yy+7+ph*0.5;
       for(var i=0;i<placed.length;i++){
         var p=placed[i];
-        if(Math.abs(p.x-x)<LW*0.62 && Math.abs(p.y-yy)<LH) return true;
+        if(Math.abs(p.x-x)<(p.w+pw)*0.5+3 && Math.abs(p.cy-cy)<(p.h+ph)*0.5+3) return true;
       }
       return false;
     }
-    while(hits(y)&&guard<5){ y-=LH+2; guard++; }
-    placed.push({x:x,y:y});
+    while(hits(y)&&guard<6){ y-=(ph+8); guard++; }
+    placed.push({x:x,y:y,w:pw,h:ph,cy:y+7+ph*0.5});
     it.d.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0)';
   });
 }

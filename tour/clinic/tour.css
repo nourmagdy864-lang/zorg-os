@@ -472,26 +472,26 @@ svg.scene[data-room="b"] g[data-room="a"]{display:none}
   background-repeat:repeat}
 
 .room3d .station.emp{
-  position:absolute;left:0;top:0;width:76px;height:76px;margin:-38px 0 0 -38px;
-  border-radius:50%;pointer-events:auto;cursor:pointer;
-  filter:none!important;background:transparent;border:0;padding:0;
+  position:absolute;left:0;top:0;width:0;height:0;margin:0;
+  border:0;background:transparent;padding:0;
+  pointer-events:none;
+  filter:none!important;
   will-change:transform;outline:none;
 }
-.room3d .emp .ring{
-  position:absolute;inset:3px;border-radius:50%;border:1px solid rgba(232,164,95,.55);
-  opacity:0;transition:opacity .28s var(--ease);fill:none;stroke:none;
-}
+.room3d .emp .ring{display:none}
 .room3d .emp:hover .ring,.room3d .emp:focus-visible .ring{opacity:.5}
 .room3d .emp.sel .ring{opacity:.9;border-color:rgba(232,164,95,.85)}
 .room3d .emp .nm{
-  position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);
-  font-size:9.5px;line-height:1;color:rgba(240,235,228,.66);
-  background:rgba(9,11,13,.62);border:1px solid rgba(255,255,255,.07);
-  padding:3px 7px;border-radius:999px;white-space:nowrap;letter-spacing:.02em;
+  position:absolute;left:0;top:7px;transform:translateX(-50%);
+  pointer-events:auto;cursor:pointer;
+  font-size:10px;line-height:1;color:rgba(240,235,228,.72);
+  background:rgba(9,11,13,.66);border:1px solid rgba(255,255,255,.09);
+  padding:5px 9px;border-radius:999px;white-space:nowrap;letter-spacing:.02em;
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
 }
+.room3d .emp .nm:hover{border-color:rgba(232,164,95,.5);color:rgba(245,240,232,.95)}
 .room3d .emp.nokey .nm{color:rgba(232,164,95,.85);border-color:rgba(232,164,95,.28)}
-.room3d .emp .wk{position:absolute;left:50%;top:-9px;transform:translateX(-50%);
+.room3d .emp .wk{position:absolute;left:50%;top:-13px;transform:translateX(-50%);pointer-events:none;
   display:none;gap:3px;padding:3px 7px;border-radius:999px;
   background:rgba(9,11,13,.82);border:1px solid rgba(232,164,95,.45)}
 .room3d .emp.working .wk{display:flex}
@@ -507,7 +507,7 @@ svg.scene[data-room="b"] g[data-room="a"]{display:none}
 .vbtn{font:inherit;font-size:10px;color:rgba(240,235,228,.60);padding:4px 9px;border-radius:999px;
   border:0;background:transparent;cursor:pointer;transition:color .2s,background .2s}
 .vbtn.on{color:#17110A;background:var(--amber);font-weight:600}
-.room3d .emp .st{display:none;position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);
+.room3d .emp .st{display:none;position:absolute;left:50%;top:31px;transform:translateX(-50%);pointer-events:none;
   font-size:8px;line-height:1.25;color:rgba(240,235,228,.52);background:rgba(9,11,13,.52);
   border:1px solid rgba(255,255,255,.05);padding:2px 6px;border-radius:999px;
   max-width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -521,9 +521,9 @@ svg.scene[data-room="b"] g[data-room="a"]{display:none}
 .r3d-back.on{display:block}
 
 /* plan view: both rooms on screen at once, so the tags get smaller and tighter */
-[data-view3d="top"] .station.emp{width:62px;height:62px;margin:-31px 0 0 -31px}
-[data-view3d="top"] .station.emp .nm{font-size:8px;padding:2px 5px;bottom:-9px}
-[data-view3d="top"] .station.emp .st{font-size:7px;max-width:64px;bottom:-19px;padding:1px 4px}
+[data-view3d="top"] .station.emp{width:0;height:0;margin:0}
+[data-view3d="top"] .station.emp .nm{font-size:8.5px;padding:3px 6px;top:5px}
+[data-view3d="top"] .station.emp .st{font-size:7px;max-width:64px;top:26px;padding:1px 4px}
 [data-view3d="top"] .station.emp .wk{display:none!important}
 
 /* the plan view shows both rooms, so the room switch has nothing to switch */

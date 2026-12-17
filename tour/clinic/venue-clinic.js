@@ -12,10 +12,11 @@ window.VENUE={
   feedFirst:'العيادة فتحت — الاستقبال جاهز',
   feedIdle:'العيادة هادية دلوقتي.',
   room:{w:7.2,d:6.8,h:2.7},
-  floorTint:'rgba(190,205,210,.10)',
-  hemiClose:2.4,   /* lift the room while a close-up is open so the treatment room reads */
-  pal:{floor:'#dfe6e8',wall:'#4d5c64',trim:'#12171a',accent:'#5fb3b3',accent2:'#7fa9a0',
-       sky:'#dceaf2',hemiSky:'#dceaf5',hemiGround:'#151b1f',key:'#e8f2ff',fill:'#9fb6c8',rim:'#cfe2ee'},
+  floorStyle:'tile',
+  skyDepth:0.40, buildingAlpha:0.50,
+  hemiBase:2.7, hemiClose:2.4,   /* lift the room while a close-up is open so the treatment room reads */
+  pal:{floor:'#dde6e8',wall:'#a9bcc4',trim:'#8ea3aa',accent:'#5fb3b3',accent2:'#7fa9a0',
+       sky:'#f2f8fb',hemiSky:'#e8f2f7',hemiGround:'#2f3a3e',key:'#eef6ff',fill:'#a9bfcc',rim:'#d8e8f0'},
   shell:{window:{x0:-3.6,x1:-0.9,y0:1.05,y1:2.35}},
   walk:[[-2.6,0.2],[0.4,0.9],[2.4,-0.2]],
   about:[
@@ -80,7 +81,7 @@ window.VENUE={
      line:'بتجهّز الأدوات',
      person:{skin:'#C99B74',skinShade:'#B0835F',hair:'#2B1F19',style:'short',shirt:'#3a5f6a',trousers:'#26292b',arms:'down'},
      note:'كل جلسة بتبدأ بأدوات معقّمة جديدة، والتجهيز بياخد ٤ دقايق.',
-     actions:[{label:'تجيهز الغرفة',start:'بنجهّز الغرفة',out:{title:'تجيهز غرفة العلاج',
+     actions:[{label:'تجهيز الغرفة',start:'بنجهّز الغرفة',out:{title:'تجهيز غرفة العلاج',
        summary:'٦ خطوات بين كل مريض',
        body:['## الخطوات','1. تعقيم الكرسي والوحدة.','2. أدوات جديدة من الأوتوكلاف.','3. تغيير غطا الكرسي.',
          '4. ترتيب صينية الأدوات.','5. مراجعة الأشعة.','6. تسجيل الجلسة في الملف.','## الوقت','- ٤ دقايق.'].join('\n')}}]},
