@@ -1,288 +1,207 @@
-/* ZORG OS — state, cast, provider registry, task runner (free-tier first) */
+/* ZORG OS — demo build: state, cast, canned replies.
+   النسخة دي تجريبية: مفيش أي مزوّد متصل، مفيش أي مفتاح، ومفيش أي طلب خارجي.
+   كل رد بيرجع من محتوى جاهز (canned) وواضح عليه إنه محاكاة. */
 (function(){
 'use strict';
 
-/* ---------------- cast: one desk, one model, two rooms ---------------- */
+/* ---------------- cast: one desk, two rooms ---------------- */
 const CAST=[
-  {id:'pm',room:'a',first:'مريم',name:'مريم عبد الرحمن',role:'مديرة مشاريع',provider:'gemini',model:'gemini-2.5-flash',
+  {id:'pm',room:'a',first:'مريم',name:'مريم عبد الرحمن',role:'مديرة مشاريع',
    skin:'#E7C0A0',skinShade:'#D8A98A',hair:'#3B2A20',style:'bun',shirt:'#B4874F',trousers:'#2A2723',
    note:'بتفكك البريف وتوزّعه على الفريق كله، وبتراجع التسليم.',
-   craft:'تاخد أي بريف، تفككه لمهام واضحة، وتوزعه على الفريق (مصمم، كاتب، مطوّر، سوشيال، ردود، صور، فيديو، أوتوميشن، مواقع)، وتكتب خطة تنفيذ بمواعيد.',
+   craft:'تاخد أي بريف، تفككه لمهام واضحة، وتوزعه على الفريق، وتكتب خطة تنفيذ بمواعيد.',
    chips:['قسّم شغل موقع مطعم على الفريق','خطة تنفيذ لهوية كافيه جديد','قسّم إطلاق منتج على الفريق']},
-  {id:'ui',room:'a',first:'يوسف',name:'يوسف شاكر',role:'مصمم واجهات',provider:'gemini',model:'gemini-2.5-flash',
+  {id:'ui',room:'a',first:'يوسف',name:'يوسف شاكر',role:'مصمم واجهات',
    skin:'#D9AC85',skinShade:'#C4936C',hair:'#241A14',style:'short',glasses:true,shirt:'#7FA9A0',trousers:'#26292B',
-   note:'بيسلّم شاشة HTML حقيقية تفتح لوحدها.',
-   craft:'تعمل شاشات ويب موبايل (390px) بـ HTML و CSS inline. شغلك لازم يبان حقيقي: هيدر، محتوى، أزرار، ألوان وخطوط عربية.',
+   note:'بيسلّم شاشة HTML جاهزة تفتح لوحدها.',
+   craft:'شاشات ويب موبايل (390px) بـ HTML و CSS: هيدر، محتوى، أزرار، ألوان وخطوط عربية.',
    chips:['شاشة منيو لمطعم سمك','صفحة حجز لكافيه','شاشة رئيسية لتطبيق كاشير']},
-  {id:'copy',room:'a',first:'سلمى',name:'سلمى فؤاد',role:'كاتبة محتوى',provider:'gemini',model:'gemini-2.5-flash-lite',
+  {id:'copy',room:'a',first:'سلمى',name:'سلمى فؤاد',role:'كاتبة محتوى',
    skin:'#C99B74',skinShade:'#B0835F',hair:'#2B1F19',style:'bun',hijab:'#3E5B54',shirt:'#A98BA8',trousers:'#2A2723',
    note:'نصوص جاهزة للنشر بلهجة مصرية.',
-   craft:'تكتب نصوص عربية بلهجة مصرية للصفحات والإعلانات: عناوين، وصف، أزرار، كابشن سوشيال. نصوص جاهزة للنشر.',
+   craft:'نصوص عربية بلهجة مصرية للصفحات والإعلانات: عناوين، وصف، أزرار، كابشن سوشيال.',
    chips:['نصوص صفحة مطعم','كابشن إنستجرام لكافيه','نصوص إعلان ممول']},
-  {id:'dev',room:'a',first:'كريم',name:'كريم منصور',role:'مطوّر',provider:'gemini',model:'gemini-2.5-flash',
+  {id:'dev',room:'a',first:'كريم',name:'كريم منصور',role:'مطوّر',
    skin:'#A9744E',skinShade:'#8F5F3E',hair:'#1E1712',style:'buzz',beard:true,shirt:'#6E7F9B',trousers:'#242629',
    note:'كود HTML/CSS/JS شغال، مش وصف كود.',
-   craft:'تكتب كود HTML/CSS/JS نضيف وشغال. لما تحتاج تعمل حاجة تفاعلية، اعملها كصفحة HTML كاملة صغيرة تشتغل لوحدها.',
+   craft:'كود HTML/CSS/JS نضيف وشغال، وصفحة صغيرة تفاعلية تشتغل لوحدها.',
    chips:['فورم حجز بسيط','بلوك أسعار للموقع','عدّاد للعروض']},
-  {id:'mkt',room:'a',first:'هشام',name:'هشام لطفي',role:'باحث ومسوّق',provider:'gemini',model:'gemini-2.5-flash-lite',
+  {id:'mkt',room:'a',first:'هشام',name:'هشام لطفي',role:'باحث ومسوّق',
    skin:'#EFCDB2',skinShade:'#DDB392',hair:'#33251C',style:'short',shirt:'#B4735A',trousers:'#2A2723',
    note:'بحب وخطط كامبينات، من غير ما يدخل على حساباتك.',
-   craft:'يبحث ويخطط كامبينات: الجمهور، الرسالة، الأصول، الميزانية، القياس.',
+   craft:'بحب وخطط كامبينات: الجمهور، الرسالة، الأصول، الميزانية، القياس.',
    chips:['كامبين إطلاق لمطعم','خطة محتوى أسبوع','إعلان ممول لمشروع تصميم']},
-
-  {id:'social',room:'b',first:'دينا',name:'دينا سامي',role:'سوشيال ميديا',provider:'gemini',model:'gemini-2.5-flash',
+  {id:'social',room:'b',first:'دينا',name:'دينا سامي',role:'سوشيال ميديا',
    skin:'#E3B896',skinShade:'#D0A17C',hair:'#2A1D17',style:'curly',shirt:'#8E7BB0',trousers:'#2A2723',
    note:'خطط وتقويم نشر. النشر نفسه محتاج ربط حساباتك.',
-   craft:'تعمل خطط سوشيال كاملة: تقويم نشر أسبوعي، فكرة كل بوست، الكابشن، الهوك، الهاشتاجات، ونوع الميديا المطلوب لكل يوم.',
+   craft:'خطط سوشيال كاملة: تقويم نشر أسبوعي، فكرة كل بوست، الكابشن، الهوك، الهاشتاجات.',
    chips:['خطة أسبوع لمطعم','تقويم إطلاق منتج','١٠ أفكار ريلز لكافيه']},
-  {id:'replies',room:'b',first:'طارق',name:'طارق عادل',role:'ردود ورسايل',provider:'gemini',model:'gemini-2.5-flash-lite',
+  {id:'replies',room:'b',first:'طارق',name:'طارق عادل',role:'ردود ورسايل',
    skin:'#C99B74',skinShade:'#B0835F',hair:'#241A12',style:'short',beard:true,shirt:'#5F8A86',trousers:'#26292B',
    note:'بيكتب الردود بس. مفيش إرسال ولا رد حقيقي من هنا.',
    inputs:[{k:'msg',label:'رسالة العميل',ph:'الصق رسالة أو كومنت العميل هنا'},{k:'tone',label:'نبرة البراند',ph:'مثال: ودود ومختصر، مصري بسيط'}],
-   craft:'تكتب ردود جاهزة للنسخ على رسايل وكومنتات العملاء: رد على استفسار سعر، اعتذار عن تأخير، تحويل للواتساب، رد على تقييم سلبي.',
+   craft:'ردود جاهزة للنسخ على رسايل وكومنتات العملاء: استفسار سعر، اعتذار عن تأخير، تحويل للواتساب، رد على تقييم سلبي.',
    chips:['رد على استفسار سعر','اعتذار عن تأخير طلب','رد على كومنت سلبي']},
-  {id:'images',room:'b',first:'لجين',name:'لجين مراد',role:'صور وبرومبتات',provider:'gemini',model:'gemini-2.5-flash',
+  {id:'images',room:'b',first:'لجين',name:'لجين مراد',role:'صور وبرومبتات',
    skin:'#EFCDB2',skinShade:'#DDB392',hair:'#3A2A20',style:'bun',shirt:'#C08A5E',trousers:'#2A2723',
-   note:'المفتاح الحالي نصي: بيسلّم برومبتات ومواصفات، مش صور مولّدة.',
-   craft:'تكتب برومبتات صور دقيقة جاهزة للتنفيذ (إنجليزي) مع وصف عربي، والمقاسات، والأسلوب البصري، وبدائل لو النتيجة مش عاجبة.',
+   note:'بنسلّم برومبتات ومواصفات، مش صور مولّدة.',
+   craft:'برومبتات صور دقيقة جاهزة للتنفيذ (إنجليزي) مع وصف عربي، والمقاسات، والأسلوب البصري، وبدائل.',
    chips:['برومبت صورة طبق رئيسي','برومبت بانر إعلان','برومبت هوية كافيه']},
-  {id:'video',room:'b',first:'أدهم',name:'أدهم نبيل',role:'فيديو وسكربتات',provider:'gemini',model:'gemini-2.5-flash',
+  {id:'video',room:'b',first:'أدهم',name:'أدهم نبيل',role:'فيديو وسكربتات',
    skin:'#D9AC85',skinShade:'#C4936C',hair:'#1E1712',style:'short',glasses:true,shirt:'#7B8FA8',trousers:'#242629',
    note:'سكربتات وستوري بورد. توليد الفيديو مش مربوط في النسخة دي.',
-   craft:'تكتب سكربتات فيديو قصير (ريلز/تيك توك): هوك في أول ٣ ثواني، مشاهد بتوقيت، كلام على الشاشة، وستوري بورد مكتوب.',
+   craft:'سكربتات فيديو قصير (ريلز/تيك توك): هوك في أول ٣ ثواني، مشاهد بتوقيت، كلام على الشاشة، وستوري بورد مكتوب.',
    chips:['ريلز ١٥ ث لمطعم','إعلان ٣٠ ث','ستوري بورد فيديو تعريفي']},
-  {id:'auto',room:'b',first:'رامي',name:'رامي فتحي',role:'أوتوميشن',provider:'gemini',model:'gemini-2.5-flash',
+  {id:'auto',room:'b',first:'رامي',name:'رامي فتحي',role:'أوتوميشن',
    skin:'#A9744E',skinShade:'#8F5F3E',hair:'#241A14',style:'buzz',shirt:'#6F8A6A',trousers:'#242629',
    note:'سيناريوهات وخطوات تنفيذ. التشغيل الفعلي محتاج ربط الأدوات.',
-   craft:'تصمم سيناريوهات أوتوميشن: الخطوات بالترتيب، الأدوات المطلوبة، الحقول، متى يتبعت إيه، وإيه اللي يحصل لو فشل.',
+   craft:'سيناريوهات أوتوميشن: الخطوات بالترتيب، الأدوات المطلوبة، الحقول، متى يتبعت إيه، وإيه اللي يحصل لو فشل.',
    chips:['أتمتة ردود واتساب','ربط فورم بحجز','تقرير أسبوعي أوتوماتيك']},
-  {id:'web',room:'b',first:'مي',name:'مي حسن',role:'مواقع وتطبيقات',provider:'gemini',model:'gemini-2.5-flash',
+  {id:'web',room:'b',first:'مي',name:'مي حسن',role:'مواقع وتطبيقات',
    skin:'#E7C0A0',skinShade:'#D8A98A',hair:'#2B1F19',style:'bun',hijab:'#4A5F72',shirt:'#A8846A',trousers:'#2A2723',
    note:'بتبني صفحة أو تطبيق صغير كملف HTML شغال.',
-   craft:'تبني صفحة كاملة أو تطبيق صغير (حاسبة، لستة، فورم) كملف HTML واحد بستايل inline وشغل JS بسيط، جاهز يفتح ويتجرب.',
+   craft:'صفحة كاملة أو تطبيق صغير (حاسبة، لستة، فورم) كملف HTML واحد جاهز يفتح ويتجرب.',
    chips:['صفحة هبوط لمشروع','حاسبة أسعار','لستة طلبات للمطبخ']}
 ];
 
-/* ---------------- provider registry ----------------
-   كل مزوّد له دالة run و listModels. عشان تضيف مزوّد: ضيف كائن هنا. */
-const PROVIDERS={
-  gemini:{
-    label:'Google · Gemini',short:'Gemini',kind:'gemini',base:'https://generativelanguage.googleapis.com',
-    keyUrl:'https://aistudio.google.com/apikey',keyName:'GEMINI_API_KEY',model:'gemini-2.5-flash',
-    free:true,freeNote:'مفتاح مجاني من AI Studio — حد في الدقيقة وحد يومي',
-    limitsUrl:'https://ai.google.dev/gemini-api/docs/rate-limits',
-    async run(o){
-      const url=o.base.replace(/\/$/,'')+'/v1beta/models/'+encodeURIComponent(o.model)+':generateContent?key='+encodeURIComponent(o.key);
-      const gc={temperature:0.75,maxOutputTokens:4096};
-      if(/^gemini-2\.5/.test(o.model)) gc.thinkingConfig={thinkingBudget:0};
-      if(o.json){ gc.responseMimeType='application/json'; if(o.schema) gc.responseSchema=o.schema; }
-      const r=await fetch(url,{method:'POST',signal:o.signal,headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({system_instruction:{parts:[{text:o.system}]},contents:[{role:'user',parts:[{text:o.user}]}],generationConfig:gc})});
-      const j=await r.json().catch(()=>({}));
-      if(!r.ok) throw httpErr(r.status,j,j.error&&j.error.message);
-      const cand=(j.candidates||[])[0]||{};
-      const text=((cand.content&&cand.content.parts)||[]).map(p=>p.text||'').join('');
-      if(!text) throw new Error('رد فاضي من Gemini'+(cand.finishReason?' ('+cand.finishReason+')':''));
-      return {text,model:j.modelVersion||o.model,usage:j.usageMetadata};
-    },
-    async listModels(o){
-      const r=await fetch(o.base.replace(/\/$/,'')+'/v1beta/models?key='+encodeURIComponent(o.key)+'&pageSize=200',{signal:o.signal});
-      const j=await r.json().catch(()=>({}));
-      if(!r.ok) throw httpErr(r.status,j,j.error&&j.error.message);
-      return (j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>(m.name||'').replace(/^models\//,''));
-    }
-  },
-  openrouter:{
-    label:'OpenRouter · موديلات مجانية',short:'OpenRouter',kind:'openai',base:'https://openrouter.ai/api/v1',
-    keyUrl:'https://openrouter.ai/keys',keyName:'OPENROUTER_API_KEY',model:'openrouter/free',
-    free:true,freeNote:'مفتاح واحد يفتح موديلات مجانية كتير، ومنهم راوتر مجاني بيختار لوحده',
-    limitsUrl:'https://openrouter.ai/docs/api-reference/limits',
-    async run(o){
-      const r=await fetch(o.base.replace(/\/$/,'')+'/chat/completions',{method:'POST',signal:o.signal,
-        headers:{'Content-Type':'application/json',Authorization:'Bearer '+o.key,
-          'HTTP-Referer':'https://zorg.local','X-Title':'ZORG OS'},
-        body:JSON.stringify({model:o.model,temperature:0.75,max_tokens:4096,
-          response_format:o.json?{type:'json_object'}:undefined,
-          messages:[{role:'system',content:o.system},{role:'user',content:o.user}]})});
-      const j=await r.json().catch(()=>({}));
-      if(!r.ok) throw httpErr(r.status,j,(j.error&&j.error.message)||('HTTP '+r.status));
-      const text=(((j.choices||[])[0]||{}).message||{}).content||'';
-      if(!text) throw new Error('رد فاضي من OpenRouter');
-      return {text,model:j.model||o.model,usage:j.usage};
-    },
-    /* لستة الموديلات المجانية متاحة من غير مفتاح */
-    async listModels(o){
-      const r=await fetch((o.base||'https://openrouter.ai/api/v1').replace(/\/$/,'')+'/models',{signal:o.signal});
-      const j=await r.json().catch(()=>({}));
-      if(!r.ok) throw httpErr(r.status,j,'مش عارف أجيب لستة الموديلات');
-      return (j.data||[]).filter(m=>{ const p=m.pricing||{}; return Number(p.prompt)===0&&Number(p.completion)===0; })
-        .map(m=>m.id).sort();
-    }
-  },
-  openai:{
-    label:'OpenAI · ChatGPT',short:'ChatGPT',kind:'openai',base:'https://api.openai.com/v1',paid:true,
-    keyUrl:'https://platform.openai.com/api-keys',keyName:'OPENAI_API_KEY',model:'gpt-4o-mini',
-    async run(o){
-      const r=await fetch(o.base.replace(/\/$/,'')+'/chat/completions',{method:'POST',signal:o.signal,
-        headers:{'Content-Type':'application/json',Authorization:'Bearer '+o.key},
-        body:JSON.stringify({model:o.model,temperature:0.75,max_tokens:4096,
-          response_format:o.json?{type:'json_object'}:undefined,
-          messages:[{role:'system',content:o.system},{role:'user',content:o.user}]})});
-      const j=await r.json().catch(()=>({}));
-      if(!r.ok) throw httpErr(r.status,j,(j.error&&j.error.message)||('HTTP '+r.status));
-      const text=(((j.choices||[])[0]||{}).message||{}).content||'';
-      if(!text) throw new Error('رد فاضي من OpenAI');
-      return {text,model:j.model||o.model,usage:j.usage};
-    },
-    async listModels(o){
-      const r=await fetch(o.base.replace(/\/$/,'')+'/models',{signal:o.signal,headers:{Authorization:'Bearer '+o.key}});
-      const j=await r.json().catch(()=>({}));
-      if(!r.ok) throw httpErr(r.status,j,(j.error&&j.error.message)||('HTTP '+r.status));
-      return (j.data||[]).map(m=>m.id).sort();
-    }
-  },
-  anthropic:{
-    label:'Anthropic · Claude',short:'Claude',kind:'messages',base:'https://api.anthropic.com',paid:true,
-    keyUrl:'https://console.anthropic.com/settings/keys',keyName:'ANTHROPIC_API_KEY',model:'claude-sonnet-4-5',
-    async run(o){
-      const r=await fetch(o.base.replace(/\/$/,'')+'/v1/messages',{method:'POST',signal:o.signal,
-        headers:{'Content-Type':'application/json','x-api-key':o.key,'anthropic-version':'2023-06-01',
-          'anthropic-dangerous-direct-browser-access':'true'},
-        body:JSON.stringify({model:o.model,max_tokens:4096,system:o.system,
-          messages:[{role:'user',content:o.user+(o.json?'\n\nرجّع JSON بس من غير أي كلام قبله أو بعده.':'')}]})});
-      const j=await r.json().catch(()=>({}));
-      if(!r.ok) throw httpErr(r.status,j,(j.error&&j.error.message)||('HTTP '+r.status));
-      const text=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
-      if(!text) throw new Error('رد فاضي من Claude');
-      return {text,model:j.model||o.model,usage:j.usage};
-    },
-    async listModels(o){
-      const r=await fetch(o.base.replace(/\/$/,'')+'/v1/models?limit=100',{signal:o.signal,
-        headers:{'x-api-key':o.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}});
-      const j=await r.json().catch(()=>({}));
-      if(!r.ok) throw httpErr(r.status,j,(j.error&&j.error.message)||('HTTP '+r.status));
-      return (j.data||[]).map(m=>m.id);
-    }
-  },
-  meta:{
-    label:'Meta · Muse',short:'Muse',kind:'openai',base:'https://api.meta.ai/v1',paid:true,
-    keyUrl:'https://dev.meta.ai',keyName:'MODEL_API_KEY',model:'muse-spark-1.3',
-    async run(o){ return PROVIDERS.openai.run(o); },
-    async listModels(o){ return PROVIDERS.openai.listModels(o); }
-  },
-  manus:{
-    label:'Manus · وكيل في الخلفية',short:'Manus',kind:'manus',base:'https://api.manus.ai',paid:true,
-    keyUrl:'https://open.manus.ai',keyName:'MANUS_API_KEY',model:'manus',slow:true,
-    async run(o){
-      const H={'Content-Type':'application/json','x-manus-api-key':o.key};
-      const base=o.base.replace(/\/$/,'');
-      const create=await fetch(base+'/v2/task.create',{method:'POST',signal:o.signal,headers:H,
-        body:JSON.stringify({message:{content:o.system+'\n\n'+o.user}})});
-      const cj=await create.json().catch(()=>({}));
-      if(!create.ok||cj.ok===false) throw httpErr(create.status,cj,((cj.error||{}).message)||('HTTP '+create.status));
-      const taskId=cj.task_id||(cj.data&&cj.data.task_id);
-      if(!taskId) throw new Error('Manus مرجّعش task_id');
-      if(o.onTask) o.onTask(taskId);
-      const started=Date.now();
-      while(Date.now()-started<8*60*1000){
-        await new Promise(r=>setTimeout(r,6000));
-        if(o.signal&&o.signal.aborted) throw new Error('اتلغى');
-        const q=await fetch(base+'/v2/task.listMessages?task_id='+encodeURIComponent(taskId)+'&order=desc&limit=20',{headers:H,signal:o.signal});
-        const qj=await q.json().catch(()=>({}));
-        const arr=qj.data||qj.messages||[];
-        let status=null,text=null;
-        arr.forEach(m=>{
-          if(m.type==='status_update'&&m.status_update) status=m.status_update.agent_status;
-          if(m.type==='assistant_message'&&m.assistant_message) text=m.assistant_message.content||text;
-        });
-        if(o.onProgress) o.onProgress({status,elapsed:Date.now()-started,taskId});
-        if(status==='error') throw new Error('مانوس رجّع خطأ في التاسك');
-        if(status==='stopped'&&text) return {text,model:'manus',usage:{taskId}};
-        if(status==='waiting') throw new Error('مانوس مستني تأكيد — افتح التاسك في Manus');
-      }
-      throw new Error('مانوس خد أكتر من ٨ دقايق');
-    },
-    async listModels(){ return ['manus']; }
-  }
+/* ---------------- canned replies ----------------
+   المحتوى ده ثابت ومكتوب بإيد، ومش بيتولّد من أي موديل. */
+const SIM='<i class="simtag">محاكاة</i>';
+
+function clip(s,n){ s=String(s||'').replace(/\s+/g,' ').trim(); return s.length>n?s.slice(0,n-1)+'…':s; }
+function clean(brief){ return clip(String(brief||'').replace(/^(قسّم|قسم)\s*(شغل)?:?\s*/,''),120); }
+
+const CANNED={
+  pm(b){ const q=clean(b);
+    return {title:'خطة توزيع: '+clip(q,42),
+      summary:'البريف اتفكك لـ٣ مهام على الفريق بترتيب تنفيذ ومواعيد',
+      body:['## قراءة البريف','- المطلوب: '+q,'- المخرج النهائي: شغل جاهز يتسلّم لصاحب المشروع في ٣ أيام شغل.',
+        '## التقسيم','1. **يوسف** — الشاشة الأساسية: هيدر، محتوى، أزرار، حالة فاضية. نص يوم.',
+        '2. **سلمى** — نصوص الصفحة: العنوان، الوصف، أزرار الدعوة. نص يوم.',
+        '3. **كريم** — الفورم والتفاعل: تحقق من الحقول، رسالة نجاح، تجربة على الموبايل. يوم.',
+        '## الترتيب','- يوم ١: الشاشة والنصوص مع بعض.','- يوم ٢: الفورم والربط.','- يوم ٣: مراجعة على ٣٩٠px وتسليم.',
+        '## المخاطر','- لو النصوص اتأخرت، الشاشة تتبني بأسامي مؤقتة وبتتبدل في ساعة.',
+        '- الصور لسه مش متوفرة: بنستخدم بلوكات رمادية لحد ما تيجي.'].join('\n'),html:''}; },
+  ui(b){ const q=clean(b);
+    return {title:'شاشة جاهزة: '+clip(q,40),
+      summary:'شاشة موبايل ٣٩٠px، هيدر وصور وصفوف أصناف وأزرار، HTML+CSS بس',
+      body:['## اللي اتعمل','- شاشة واحدة بعرض ٣٩٠px، من غير أي مكتبة خارجية.','- هيدر ثابت فيه اسم المكان وحالة مفتوح/مقفول.',
+        '- صفوف الأصناف: اسم، وصف سطر، سعر، زرار إضافة.','- شريط سفلي فيه الإجمالي وزرار الطلب.',
+        '## قرارات التصميم','- خط عربي واضح، ألوان هادية، تباين كافي للنص الصغير.','- المسافات ١٢px بين الكروت و١٦px من الأطراف.',
+        '## اللي ناقص','- صور الأصناف: مكانها محجوز بمربع رمادي.','- الأسعار والأسامي حقيقية لازم تتأكد من صاحب المشروع.'].join('\n'),
+      html:'<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0f1113;color:#f2ede6}header{padding:18px 16px;border-bottom:1px solid #23262b;display:flex;justify-content:space-between;align-items:center}h1{font-size:17px;margin:0;font-weight:600}header span{font-size:11px;color:#8cc6a2;border:1px solid #2c4a3c;border-radius:20px;padding:3px 9px}main{padding:14px 16px 90px}.row{display:flex;gap:12px;padding:12px;border:1px solid #23262b;border-radius:14px;margin-bottom:10px;align-items:center}.ph{width:54px;height:54px;border-radius:10px;background:#1b1e22;flex:0 0 auto}.txt{flex:1;min-width:0}.txt b{display:block;font-size:14px;margin-bottom:3px}.txt small{color:#9a958e;font-size:11.5px;line-height:1.5}.price{font-size:13px;color:#e8a45f;font-weight:600}footer{position:fixed;bottom:0;left:0;right:0;background:#15181c;border-top:1px solid #23262b;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}footer b{font-size:14px}button{background:#e8a45f;color:#141110;border:0;border-radius:10px;padding:11px 18px;font-size:13px;font-weight:600}</style><header><h1>مطعم بحري</h1><span>مفتوح</span></header><main><div class="row"><div class="ph"></div><div class="txt"><b>طبق سمك مشوي</b><small>سمك بلدي طازة مع رز وصوص طحينة</small></div><span class="price">١٨٠ ج</span></div><div class="row"><div class="ph"></div><div class="txt"><b>جمبري بالثوم</b><small>جمبري وسط، ليمون، ثوم وزيت زيتون</small></div><span class="price">٢٤٠ ج</span></div><div class="row"><div class="ph"></div><div class="txt"><b>شوربة سيفود</b><small>شوربة سمك بالكريمة والتوابل</small></div><span class="price">٩٥ ج</span></div></main><footer><b>الإجمالي ٥١٥ ج</b><button>اطلب</button></footer></html>'}; },
+  copy(b){ const q=clean(b);
+    return {title:'نصوص: '+clip(q,42),
+      summary:'عنوان ووصف وأزرار وكابشن، بلهجة مصرية جاهزة للنشر',
+      body:['## العنوان','**'+clip(q,34)+' — من غير لف ودوران**','## الوصف',
+        'بنعمل الشغل صح من أول مرة. تسليم في وقته، وسعر واضح من قبل ما نبدأ، ومفيش مفاجآت في الآخر.',
+        '## الأزرار','- ابدأ دلوقتي','- شوف الشغل','- كلّمنا على واتساب',
+        '## كابشن سوشيال','«اللي بيدور على شغل نظيف وسعره معروف، مكانه هنا. احنا بنشتغل مع ناس زيك.»',
+        '## هاشتاجات','#مطعم #اسكندرية #اكل_بحر #توصيل',
+        '## ملاحظة','- اللهجة مصرية بسيطة، مفيش فصحى تقيلة.','- كل نص أقصى طوله سطرين على الموبايل.'].join('\n'),html:''}; },
+  dev(b){ const q=clean(b);
+    return {title:'فورم جاهز: '+clip(q,40),
+      summary:'فورم بتحقق من الحقول ورسالة نجاح، HTML/CSS/JS في ملف واحد',
+      body:['## اللي اتعمل','- فورم فيه الاسم والموبايل والتاريخ وعدد الأفراد.','- تحقق من الحقول قبل الإرسال، ورسائل خطأ تحت كل حقل.',
+        '- رسالة نجاح بعد الإرسال، والفورم بيتفضى.','- شغال على ٣٩٠px من غير أي مكتبة.',
+        '## الكود','```html','<form id="f" novalidate>…</form>','```',
+        '## ملاحظات','- الإرسال هنا محلي: مفيش سيرفر ولا رسالة بتطلع. ربطه بواتساب أو شيت بيتعمل في خطوة تانية.',
+        '- التاريخ بيتقبل من النهاردة ورايح بس.'].join('\n'),
+      html:'<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0f1113;color:#f2ede6;padding:22px 16px}label{display:block;font-size:12px;color:#9a958e;margin:14px 0 6px}input{width:100%;box-sizing:border-box;background:#15181c;border:1px solid #2a2e34;border-radius:10px;padding:12px;color:#f2ede6;font-size:14px;font-family:inherit}input:focus{outline:0;border-color:#e8a45f}button{width:100%;margin-top:20px;background:#e8a45f;color:#141110;border:0;border-radius:11px;padding:13px;font-size:14px;font-weight:600;font-family:inherit}.err{color:#d98a7a;font-size:11px;margin-top:5px;min-height:14px}.ok{background:#16241d;border:1px solid #2c4a3c;color:#8cc6a2;padding:12px;border-radius:11px;font-size:13px;margin-top:14px;display:none}</style><h3 style="margin:0 0 4px;font-size:16px">حجز طاولة</h3><p style="margin:0;font-size:12px;color:#9a958e">اختار اليوم وعدد الأفراد</p><label>الاسم</label><input id="n" placeholder="اسمك"><div class="err" id="en"></div><label>الموبايل</label><input id="p" inputmode="tel" placeholder="01xxxxxxxxx"><div class="err" id="ep"></div><label>التاريخ</label><input id="d" type="date"><div class="err" id="ed"></div><label>عدد الأفراد</label><input id="g" inputmode="numeric" placeholder="2"><div class="err" id="eg"></div><button id="b">أكد الحجز</button><div class="ok" id="ok">تم تسجيل الحجز (محاكاة — مفيش رسالة اتبعتت).</div><script>var g=function(i){return document.getElementById(i)},today=new Date().toISOString().slice(0,10);g("d").min=today;g("b").onclick=function(){var bad=0;var set=function(i,m){g(i).textContent=m;if(m)bad++};set("en",g("n").value.trim().length<3?"اكتب اسم ٣ حروف على الأقل":"");set("ep",/^01\\d{9}$/.test(g("p").value.trim())?"":"رقم موبايل مصري ١١ رقم");set("ed",!g("d").value?"اختار التاريخ":g("d").value<today?"التاريخ فات":"");set("eg",!(+g("g").value>0)?"اكتب عدد الأفراد":"");if(bad)return;g("ok").style.display="block";["n","p","d","g"].forEach(function(i){g(i).value=""})}</script></html>'}; },
+  mkt(b){ const q=clean(b);
+    return {title:'خطة كامبين: '+clip(q,40),
+      summary:'جمهور ورسالة وأصول وميزانية وقياس لمدة أسبوعين',
+      body:['## الهدف','- '+q,'- هدف رقمي: ٤٠ محادثة واتساب في ١٤ يوم.',
+        '## الجمهور','- سكان الإسكندرية، ٢٥–٤٥ سنة، مهتمين بالأكل البحري والمطاعم الجديدة.','- استثني: المتابعين الموجودين بالفعل.',
+        '## الرسالة','- فكرة واحدة: الطزاجة والسعر الواضح.','- إثبات: صور من المطبخ، سعر الطبق مكتوب في الإعلان.',
+        '## الأصول','- ٣ فيديوهات ١٥ ثانية، ٤ صور، ٢ كابشن، صفحة هبوط واحدة.',
+        '## الميزانية','- ١٥٠ ج/يوم × ١٤ يوم = ٢١٠٠ ج. توزيع ٧٠٪ فيديو، ٣٠٪ صور.',
+        '## القياس','- تكلفة المحادثة، نسبة الرد، أعلى ٣ إعلانات تفضل شغالة والباقي يتوقف يوم ٧.'].join('\n'),html:''}; },
+  social(b){ const q=clean(b);
+    return {title:'تقويم نشر أسبوعي: '+clip(q,36),
+      summary:'٧ أيام، فكرة كل بوست وكابشن وهاشتاجات ونوع الميديا',
+      body:['## التقويم','| اليوم | الفكرة | الميديا |','| --- | --- | --- |',
+        '| السبت | كواليس المطبخ | ريلز ١٥ث |','| الحد | طبق الأسبوع | صورة |','| الاتنين | سؤال للجمهور | ستوري |',
+        '| التلات | رأي عميل | صورة |','| الأربع | عرض محدود | ريلز |','| الخميس | قائمة الأسعار | كاروسيل |','| الجمعة | أجواء المكان | ريلز |',
+        '## الكابشن (نموذج)','«الطبق اللي الكل بيسأل عليه. موجود النهاردة، والكمية محدودة.»','#اسكندرية #اكل_بحر #مطعم',
+        '## الهوك','- أول ٣ ثواني: صوت التحمير والقرب من الطبق.','## ملاحظة','- النشر نفسه مش من هنا؛ ده تقويم جاهز للتنفيذ.'].join('\n'),html:''}; },
+  replies(b){ const q=clean(b);
+    return {title:'ردود جاهزة: '+clip(q,38),
+      summary:'٣ ردود للنسخ: استفسار سعر، اعتذار عن تأخير، رد على تقييم',
+      body:['## رد استفسار سعر','أهلاً بيك 🙏 الطبق الرئيسي من ١٨٠ لـ٢٤٠ ج، والطلب بياخد ٣٥ دقيقة تقريبًا. تحب أحجزلك؟',
+        '## اعتذار عن تأخير','حقك علينا، الطلب اتأخر بسبب زحمة غير متوقعة. هنوصّله في أقرب وقت وخصم ١٠٪ على الطلب الجاي.',
+        '## رد على تقييم سلبي','شكرًا إنك قلتلنا. اللي حصل مش مستوانا، وبنراجع المطبخ النهاردة. تحب نتواصل معاك على الخاص؟',
+        '## نبرة','- قصير، مصري، من غير رسمية زيادة.','- اعتذار من غير مبررات طويلة.',
+        '## ملاحظة','- دي ردود للنسخ. مفيش أي رسالة بتتبعت من الصفحة دي.'].join('\n'),html:''}; },
+  images(b){ const q=clean(b);
+    return {title:'برومبتات: '+clip(q,40),
+      summary:'٣ برومبتات إنجليزي بمقاسات وأسلوب وبديلين',
+      body:['## 1) صورة أساسية','```','editorial food photograph of a grilled sea bass plate, warm side light, 50mm lens, f/2.8, shallow depth of field, dark wooden table, linen napkin, steam visible, natural color grading, no text','```',
+        'مقاس: ١٠٨٠×١٣٥٠. وصف عربي: طبق سمك مشوي بإضاءة جانبية دافية وخلفية خشب غامق.',
+        '## 2) بانر إعلان','```','top-down flat lay, three seafood plates on dark stone, negative space on the left third for headline, soft directional light, muted teal and amber palette, commercial advertising style','```',
+        'مقاس: ١٢٠٠×٦٢٨.',
+        '## 3) هوية كافيه','```','minimal café interior, warm wood and matte black metal, morning light through large window, 35mm, calm atmosphere, no people, architectural photography','```',
+        '## بدائل','- إضاءة نهارية بدل الصناعية.','- خلفية رخام فاتح بدل الخشب الغامق.',
+        '## ملاحظة','- دي برومبتات نصية، مفيش صور اتولدت هنا.'].join('\n'),html:''}; },
+  video(b){ const q=clean(b);
+    return {title:'سكربت ريلز: '+clip(q,40),
+      summary:'١٥ ثانية، ٤ مشاهد بهوك وكلام على الشاشة',
+      body:['## الهوك (٠–٣ث)','صوت تحمير قريب، الشاشة سودا، نص: «ده اللي بيفرق».',
+        '## المشاهد','1. ٠–٣ث: كلوز أب على الطبق وهو بيتقدم. كلام: «طازة النهاردة».',
+        '2. ٣–٧ث: إيد بتضيف الصوص، لقطة من فوق. كلام: «صوص بيتعمل كل يوم».',
+        '3. ٧–١١ث: الترابيزة كاملة من بعيد. كلام: «الكمية محدودة».',
+        '4. ١١–١٥ث: لوجو + سعر + «اطلب دلوقتي».',
+        '## ستوري بورد','- كادر رأسي ٩:١٦، إضاءة دافية، مونتاج سريع كل ٢ ثانية.',
+        '## ملاحظة','- ده سكربت مكتوب؛ مفيش فيديو اتولد هنا.'].join('\n'),html:''}; },
+  auto(b){ const q=clean(b);
+    return {title:'سيناريو أوتوميشن: '+clip(q,36),
+      summary:'٦ خطوات، الأدوات والحقول، والحل لو خطوة فشلت',
+      body:['## الخطوات','1. تريجر: رسالة واتساب جديدة على رقم المطعم.',
+        '2. فلتر: لو الرسالة فيها «حجز» كمّل، غير كده حوّلها لطارق.',
+        '3. استخراج: الاسم، التاريخ، عدد الأفراد من نص الرسالة.',
+        '4. تحقق: لو التاريخ فاضي، ابعت سؤال واحد وانتظر الرد ٣٠ دقيقة.',
+        '5. تسجيل: صف جديد في شيت الحجوزات + رسالة تأكيد.',
+        '6. تذكير: رسالة قبل الموعد بساعتين.',
+        '## الحقول','name, phone, date, guests, source, status',
+        '## لو فشلت خطوة','- فشل الاستخراج: حوّل لإنسان ومتعملش أي رد آلي.','- فشل التسجيل: احفظ نسخة في ملف احتياطي وبلّغ.',
+        '## ملاحظة','- ده تصميم سيناريو؛ التنفيذ الفعلي محتاج ربط الأدوات والحسابات.'].join('\n'),html:''}; },
+  web(b){ const q=clean(b);
+    return {title:'أداة جاهزة: '+clip(q,40),
+      summary:'حاسبة أسعار في ملف HTML واحد، شغالة على ٣٩٠px',
+      body:['## اللي اتعمل','- حاسبة: نوع الشغل، عدد الصفحات، مدة التسليم.','- السعر بيتحدث فورًا مع كل تغيير، ومكتوب تفصيله.',
+        '- زر «انسخ العرض» بينسخ نص جاهز للإرسال.','- كل حاجة في ملف واحد، مفيش أي طلب خارجي.',
+        '## المعادلة','السعر = (عدد الصفحات × ٤٥٠) + (سرعة التسليم × ٦٠٠)','## ملاحظة','- الأرقام دي افتراضية؛ بتتبدل من أول سطرين في الكود.'].join('\n'),
+      html:'<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0f1113;color:#f2ede6;padding:22px 16px}label{display:block;font-size:12px;color:#9a958e;margin:16px 0 6px}input[type=range]{width:100%;accent-color:#e8a45f}select{width:100%;background:#15181c;border:1px solid #2a2e34;border-radius:10px;padding:11px;color:#f2ede6;font-size:14px;font-family:inherit}.big{font-size:30px;font-weight:600;color:#e8a45f;margin:18px 0 4px}.sub{font-size:11.5px;color:#9a958e;line-height:1.7}button{width:100%;margin-top:18px;background:#1b1e22;border:1px solid #2a2e34;color:#f2ede6;border-radius:11px;padding:12px;font-size:13px;font-family:inherit}</style><h3 style="margin:0;font-size:16px">حاسبة سعر المشروع</h3><p style="margin:4px 0 0;font-size:12px;color:#9a958e">حرّك واختار، السعر بيتحدث لوحده</p><label>عدد الصفحات: <b id="pv">4</b></label><input id="p" type="range" min="1" max="20" value="4"><label>التسليم</label><select id="s"><option value="0">عادي (١٠ أيام)</option><option value="1">سريع (٥ أيام)</option></select><div class="big" id="t">٢٦٠٠ ج</div><div class="sub" id="d"></div><button id="c">انسخ العرض</button><script>var g=function(i){return document.getElementById(i)},AR=function(n){return String(n).replace(/\\d/g,function(d){return"٠١٢٣٤٥٦٧٨٩"[d]})};function calc(){var p=+g("p").value,s=+g("s").value,t=p*450+s*600;g("pv").textContent=AR(p);g("t").textContent=AR(t)+" ج";g("d").textContent=AR(p)+" صفحة × ٤٥٠ ج"+(s?" + تسليم سريع ٦٠٠ ج":"");return t}g("p").oninput=calc;g("s").onchange=calc;g("c").onclick=function(){var t="العرض: "+AR(+g("p").value)+" صفحة، الإجمالي "+AR(calc())+" ج.";if(navigator.clipboard)navigator.clipboard.writeText(t);g("c").textContent="اتنسخ ✓";setTimeout(function(){g("c").textContent="انسخ العرض"},1600)};calc()</script></html>'}; }
 };
 
-/* ---------------- prompts ---------------- */
-const OUT_SCHEMA={type:'OBJECT',properties:{
-  title:{type:'STRING'},summary:{type:'STRING'},body:{type:'STRING'},html:{type:'STRING'}
-},required:['title','summary','body']};
-const SPLIT_SCHEMA={type:'OBJECT',properties:{
-  plan:{type:'STRING'},
-  tasks:{type:'ARRAY',items:{type:'OBJECT',properties:{
-    who:{type:'STRING',enum:['ui','copy','dev','mkt','social','replies','images','video','auto','web']},
-    title:{type:'STRING'},brief:{type:'STRING'}
-  },required:['who','title','brief']}}
-},required:['plan','tasks']};
-
-const EXTRA={
-  replies:'انت بتكتب ردود جاهزة للنسخ بس. متقولش أبدًا انك بعتت أو رديت على حد. لو الطلب انك تبعت فعلًا، قول بصراحة إن ده محتاج ربط حساب إنستجرام/واتساب من إعدادات المكتب، وده شغل تاني.',
-  images:'المزوّد المتاح نصي، فمفيش توليد صور. متقولش انك ولّدت صورة. سلّم برومبتات إنجليزي دقيقة (إضاءة، كادر، عدسة، ستايل) + وصف عربي + المقاسات + بديلين لو النتيجة مش عاجبة.',
-  video:'مفيش توليد فيديو. متقولش انك ولّدت فيديو. سلّم سكربت بتوقيتات، الهوك، الكلام على الشاشة، وستوري بورد مكتوب لكل مشهد.',
-  social:'سلّم تقويم نشر واضح (يوم/فكرة/كابشن/هاشتاجات/نوع الميديا). النشر نفسه مش من هنا، متدعيش انك نشرت.',
-  auto:'سلّم سيناريو مرقّم بالأدوات والحقول وشروط التشغيل والحل لو خطوة فشلت. التنفيذ الفعلي محتاج ربط الأدوات، قولها لو اتطلب تشغيل حقيقي.',
-  web:'حقل html لازم فيه صفحة كاملة تشتغل لوحدها وتعمل اللي اتطلب منها فعلاً (فورم، حاسبة، لستة) بجافاسكريبت بسيط.'
-};
-function systemFor(e){
-  const htmlRule=(e.id==='ui'||e.id==='dev'||e.id==='web')
-    ? 'حقل html: صفحة HTML كاملة صغيرة (مقاس موبايل 390px) بستايل inline داخل <style>، عربي RTL، خط system-ui، ألوان هادية. لازم تفتح وتشتغل لوحدها من غير أي ملفات خارجية أو سكربت من النت.'
-    : 'حقل html: سيبه فاضي "".';
-  return [
-    'انت '+e.name+'، '+e.role+' في ZORG Media: استوديو صغير للتصميم وتطوير المواقع والتطبيقات في الإسكندرية، صاحبه نور.',
-    'شغلك: '+e.craft,
-    'المطلوب منك بريف من صاحب المكتب. رجّع شغل نهائي جاهز للاستخدام، مش كلام عن الشغل ومش أسئلة.',
-    'قواعد: عربي مصري بسيط في الكلام. حقل body: الشغل نفسه بصيغة ماركداون منظم (عناوين قصيرة، نقاط، تفاصيل قابلة للتنفيذ). متقولش انك موديل أو AI ومتسألش أسئلة، اختار وقرر.',
-    htmlRule,
-    EXTRA[e.id]||'',
-    'الرد لازم يكون JSON فيه: title (عنوان قصير للمخرج)، summary (سطر واحد يشرح اللي اتعمل)، body (الشغل كامل)، html.'
-  ].filter(Boolean).join('\n');
-}
-function splitSystem(){
-  return [
-    'انت مريم، مدير المشاريع في ZORG Media (تصميم وتطوير مواقع وتطبيقات، الإسكندرية).',
-    'الفريق: ui = يوسف مصمم واجهات (شاشات HTML/CSS) · copy = سلمى كاتبة محتوى (نصوص) · dev = كريم مطوّر (كود) · mkt = هشام باحث ومسوّق (خطط كامبين) · social = دينا سوشيال ميديا (تقويم وكابشنات) · replies = طارق ردود ورسايل · images = لجين برومبتات صور · video = أدهم سكربتات فيديو · auto = رامي أوتوميشن · web = مي مواقع وتطبيقات صغيرة.',
-    'اختار من الفريق اللي يخدم البريف فعلًا، ومش لازم تستخدمهم كلهم.',
-    'صاحب المكتب هيديك بريف. فككه لـ 2 إلى 4 مهام، كل مهمة لمين بالظبط من الأربعة، وكل مهمة واضحة ومستقلة وينفع تتنفذ لوحدها.',
-    'plan: سطرين عن منطق التقسيم. كل brief: جملة أو جملتين فيهم تفاصيل كفاية إن الموظف ينفذ من غير ما يسأل.',
-    'الرد JSON بس: {"plan": "...", "tasks":[{"who":"ui","title":"...","brief":"..."}]}'
-  ].join('\n');
+function cannedFor(e,brief){
+  const f=CANNED[e.id]||CANNED.copy;
+  const j=f(brief)||{};
+  return {title:j.title||'مخرج',summary:j.summary||'',body:j.body||'',html:j.html||''};
 }
 
 /* ---------------- state ---------------- */
-const SKEY='zorg.os.v1';
+const SKEY='zorg.os.demo.v2';
+const OLDKEY='zorg.os.v1';
+try{ localStorage.removeItem(OLDKEY); }catch(e){}   /* أي مفتاح قديم اتخزن قبل كده بيتشال من المتصفح */
 let state=load();
 function blank(){
-  const team={},providerOf={},modelOf={};
-  CAST.forEach(e=>{ team[e.id]={status:'idle',pct:0,task:null,artifacts:[],queue:[]}; providerOf[e.id]=e.provider; modelOf[e.id]=e.model; });
-  return {team,feed:[],settings:{keys:{},providerOf,modelOf,baseOf:{}},usage:{},seq:1,seen:false,pendingFirst:null};
+  const team={};
+  CAST.forEach(e=>{ team[e.id]={status:'idle',pct:0,task:null,artifacts:[]}; });
+  return {team,feed:[],seq:1,seen:false};
 }
 function load(){
   try{
     const raw=localStorage.getItem(SKEY);
     if(!raw) return blank();
     const s=JSON.parse(raw), b=blank();
-    s.settings=s.settings||{};
-    ['keys','providerOf','modelOf','baseOf'].forEach(k=>{ s.settings[k]=Object.assign({},b.settings[k],s.settings[k]||{}); });
-    s.usage=s.usage||{}; s.feed=s.feed||[]; s.seq=s.seq||1;
-    CAST.forEach(e=>{ s.team=s.team||{}; if(!s.team[e.id]) s.team[e.id]={status:'idle',pct:0,task:null,artifacts:[],queue:[]};
-      if(!s.team[e.id].queue) s.team[e.id].queue=[];
+    s.team=s.team||{}; s.feed=s.feed||[]; s.seq=s.seq||1;
+    CAST.forEach(e=>{ if(!s.team[e.id]) s.team[e.id]=b.team[e.id];
       if(s.team[e.id].status==='working'){ s.team[e.id].status='idle'; s.team[e.id].task=null; } });
     return s;
   }catch(e){ return blank(); }
 }
 function save(){ try{ localStorage.setItem(SKEY,JSON.stringify(state)); }catch(e){} }
-
-function providerOf(e){ return PROVIDERS[state.settings.providerOf[e.id]||e.provider]||PROVIDERS.gemini; }
-function provId(e){ return state.settings.providerOf[e.id]||e.provider; }
-function keyOf(e){ return (state.settings.keys[provId(e)]||'').trim(); }
-function modelOf(e){ return (state.settings.modelOf[e.id]||'').trim()||providerOf(e).model; }
-function baseOf(e){ const p=provId(e); return (state.settings.baseOf[p]||'').trim()||PROVIDERS[p].base; }
-function ready(e){ return !!keyOf(e); }
-function usageOf(pid){ const u=state.usage[pid]; const today=new Date().toISOString().slice(0,10);
-  return (u&&u.day===today)?u.n:0; }
 
 function feedAdd(kind,empId,text){
   state.feed.unshift({id:'f'+(state.seq++),at:Date.now(),kind,empId,text});
@@ -290,148 +209,57 @@ function feedAdd(kind,empId,text){
   save(); emit('feed');
 }
 function emit(what,data){ window.dispatchEvent(new CustomEvent('office:'+what,{detail:data})); }
+function wait(ms){ return new Promise(r=>setTimeout(r,ms)); }
 
-/* ---------------- one call at a time per key ---------------- */
-const chains={};
-function chain(pid,fn){
-  const prev=chains[pid]||Promise.resolve();
-  const run=prev.then(fn);
-  chains[pid]=run.then(()=>new Promise(r=>setTimeout(r,1400)),()=>new Promise(r=>setTimeout(r,1400)));
-  return run;
-}
-function httpErr(status,j,msg){
-  const e=new Error(msg||('HTTP '+status)); e.status=status; e.body=j||null;
-  const raw=JSON.stringify(j||{});
-  const m=raw.match(/retry[^0-9]{0,20}(\d+)/i);
-  if(m) e.retryAfter=parseInt(m[1],10);
-  return e;
-}
-function isLimit(e){
-  const s=(e&&e.status)||0, m=((e&&e.message)||'')+' '+JSON.stringify((e&&e.body)||{});
-  return s===429||/quota|rate.?limit|RESOURCE_EXHAUSTED|too many requests|exceeded/i.test(m);
-}
-function bump(pid){ const today=new Date().toISOString().slice(0,10);
-  if(!state.usage[pid]||state.usage[pid].day!==today) state.usage[pid]={day:today,n:0};
-  state.usage[pid].n++; save(); }
-
-/* ---------------- run ---------------- */
+/* ---------------- run (simulated) ---------------- */
 async function runTask(id,brief){
   const e=CAST.find(c=>c.id===id); if(!e) return {ok:false,error:'مفيش موظف بالرقم ده'};
   const st=state.team[id];
-  if(!ready(e)){
-    state.pendingFirst={id,brief,at:Date.now()};
-    feedAdd('error',id,'<b>'+e.first+'</b> محتاج مفتاح '+providerOf(e).short+' — البريف اتحفظ وهيبدأ أول ما تحط المفتاح');
-    save(); emit('state');
-    return {ok:false,needsKey:providerOf(e).short};
-  }
-  if(st.status==='working'){
-    if(st.queue.length>=3) return {ok:false,error:'الطابور مليان'};
-    st.queue.push({brief,at:Date.now()}); save(); emit('state');
-    feedAdd('note',id,'<b>'+e.first+'</b> مشغول — البريف دخل الطابور ('+st.queue.length+')');
-    return {ok:true,queued:true};
-  }
-  return execTask(e,brief);
-}
-
-async function execTask(e,brief){
-  const id=e.id, st=state.team[id], prov=providerOf(e), pid=provId(e);
-  st.status='working'; st.limited=null; st.task={title:brief.slice(0,90),brief,startedAt:Date.now()}; st.pct=10;
-  feedAdd('start',id,'<b>'+e.first+'</b> ('+prov.short+') بدأ: '+esc(brief.slice(0,55)));
+  if(st.status==='working') return {ok:false,error:'مشغول دلوقتي'};
+  st.status='working'; st.pct=8; st.task={title:clip(brief,90),brief,startedAt:Date.now()};
+  feedAdd('start',id,'<b>'+e.first+'</b> بيكتب رد جاهز '+SIM+': '+esc(clip(brief,50)));
   emit('state'); save();
-
-  const t0=Date.now(), ctrl=new AbortController();
-  const hard=prov.slow?8.5*60*1000:150000;
-  const timer=setTimeout(()=>ctrl.abort(),hard);
-  let noteAt=0;
-  try{
-    const res=await chain(pid,()=>{ bump(pid); return prov.run({
-      key:keyOf(e),model:modelOf(e),base:baseOf(e),system:systemFor(e),
-      user:'البريف: '+brief+'\n\nنفّذ دلوقتي ورجّع الشغل النهائي في JSON.',json:true,schema:OUT_SCHEMA,signal:ctrl.signal,
-      onTask:tid=>feedAdd('note',id,'<b>'+e.first+'</b> فتح تاسك: '+esc(String(tid).slice(0,16))),
-      onProgress:p=>{ if(Date.now()-noteAt>45000){ noteAt=Date.now(); st.pct=Math.min(88,25+Math.round(p.elapsed/6000)*4); emit('state'); } }
-    });});
-    clearTimeout(timer);
-    const art=artifactFrom(e,normalize(res.text,brief),{provider:prov.short,model:res.model||modelOf(e),ms:Date.now()-t0});
-    st.artifacts.unshift(art); if(st.artifacts.length>8) st.artifacts.length=8;
-    st.status='done'; st.pct=100; st.task=null;
-    feedAdd('done',id,'<b>'+e.first+'</b> سلّم: '+esc(art.title));
-    save(); emit('state'); emit('artifact',{id,art});
-    setTimeout(()=>{ if(state.team[id].status==='done'){ state.team[id].status='idle'; save(); emit('state'); } },15000);
-    nextInQueue(e);
-    return {ok:true,art};
-  }catch(err){
-    clearTimeout(timer);
-    st.task=null; st.pct=0;
-    if(isLimit(err)){
-      st.status='limited';
-      st.limited={msg:(err.message||'وصلت حد الاستخدام').slice(0,160),until:Date.now()+(err.retryAfter||60)*1000};
-      feedAdd('error',id,'<b>'+e.first+'</b> وصل حد الاستخدام المجاني لـ'+prov.short+' — البريف رجع للطابور');
-      if(brief&&st.queue.length<3) st.queue.unshift({brief,at:Date.now()});
-      save(); emit('state'); return {ok:false,limited:true,error:st.limited.msg};
-    }
-    st.status='idle';
-    const msg=(err&&err.message)||'حصلت مشكلة';
-    feedAdd('error',id,'<b>'+e.first+'</b> وقف: '+esc(msg.slice(0,120)));
-    save(); emit('state'); nextInQueue(e);
-    return {ok:false,error:msg};
-  }
-}
-
-function nextInQueue(e){
-  const st=state.team[e.id];
-  if(!st.queue.length) return;
-  const item=st.queue.shift(); save();
-  setTimeout(()=>execTask(e,item.brief),1200);
+  for(const p of [28,54,80,94]){ await wait(360+Math.round(Math.random()*220)); st.pct=p; emit('state'); }
+  const art=artifactFrom(e,cannedFor(e,brief),{ms:Date.now()-st.task.startedAt});
+  st.artifacts.unshift(art); if(st.artifacts.length>8) st.artifacts.length=8;
+  st.status='done'; st.pct=100; st.task=null;
+  feedAdd('done',id,'<b>'+e.first+'</b> سلّم: '+esc(art.title)+' '+SIM);
+  save(); emit('state'); emit('artifact',{id,art});
+  setTimeout(()=>{ if(state.team[id].status==='done'){ state.team[id].status='idle'; save(); emit('state'); } },15000);
+  return {ok:true,art};
 }
 
 async function runSplit(brief){
-  const pm=CAST[0], st=state.team.pm, prov=providerOf(pm), pid=provId(pm);
-  if(!ready(pm)){ state.pendingFirst={id:'pm',brief:'قسّم شغل: '+brief,at:Date.now()}; save();
-    return {ok:false,needsKey:prov.short}; }
+  const pm=CAST[0], st=state.team.pm;
   if(st.status==='working') return {ok:false,error:'مريم مشغولة دلوقتي'};
-  st.status='working'; st.task={title:'تقسيم: '+brief.slice(0,60),brief,startedAt:Date.now()};
-  feedAdd('start','pm','<b>مريم</b> ('+prov.short+') بتفكك البريف وتوزّعه');
+  st.status='working'; st.task={title:'تقسيم: '+clip(brief,60),brief,startedAt:Date.now()};
+  feedAdd('start','pm','<b>مريم</b> بتفكك البريف وتوزّعه '+SIM);
   emit('state'); save();
-  const ctrl=new AbortController(); const timer=setTimeout(()=>ctrl.abort(),150000);
-  let plan;
-  try{
-    const res=await chain(pid,()=>{ bump(pid); return prov.run({key:keyOf(pm),model:modelOf(pm),base:baseOf(pm),
-      system:splitSystem(),user:'البريف: '+brief,json:true,schema:SPLIT_SCHEMA,signal:ctrl.signal}); });
-    clearTimeout(timer);
-    plan=parseJSON(res.text);
-  }catch(err){
-    clearTimeout(timer);
-    st.status=isLimit(err)?'limited':'idle'; st.task=null;
-    if(isLimit(err)) st.limited={msg:(err.message||'').slice(0,160),until:Date.now()+(err.retryAfter||60)*1000};
-    save(); emit('state');
-    feedAdd('error','pm','<b>مريم</b> مقدرتش تقسّم: '+esc((err.message||'').slice(0,110)));
-    return {ok:false,error:err.message||'فشل التقسيم'};
-  }
-  const tasks=(plan.tasks||[]).slice(0,5).filter(t=>state.team[t.who]);
+  await wait(900);
+  const q=clean(brief);
+  const tasks=[
+    {who:'ui',title:'شاشة أساسية',brief:'شاشة ٣٩٠px للبريف: '+q},
+    {who:'copy',title:'نصوص الصفحة',brief:'عنوان ووصف وأزرار للبريف: '+q},
+    {who:'dev',title:'فورم وتفاعل',brief:'فورم بتحقق ورسالة نجاح للبريف: '+q}
+  ];
   st.status='idle'; st.task=null; st.pct=0;
   st.artifacts.unshift({id:'a'+(state.seq++),empId:'pm',kind:'plan',title:'خطة توزيع الشغل',
-    summary:plan.plan||'',body:(plan.tasks||[]).map(t=>'- **'+((CAST.find(c=>c.id===t.who)||{}).first)+'**: '+t.title+' — '+t.brief).join('\n'),
-    html:'',at:Date.now(),provider:prov.short,model:modelOf(pm),ms:0});
+    summary:'٣ مهام على ٣ ديسكات بترتيب تنفيذ',sim:true,
+    body:['## منطق التقسيم','- الشاشة والنصوص بيتعملوا مع بعض عشان النص يتحط في مكانه الحقيقي من الأول.',
+      '- الفورم بعدهم عشان يشتغل على نفس التصميم.','','## المهام'].concat(
+      tasks.map(t=>'- **'+((CAST.find(c=>c.id===t.who)||{}).first)+'**: '+t.title+' — '+t.brief)).join('\n'),
+    html:'',at:Date.now(),ms:900});
   if(st.artifacts.length>8) st.artifacts.length=8;
-  feedAdd('plan','pm','<b>مريم</b> قسّمت الشغل على '+tasks.length+' مهام');
-  save(); emit('state'); emit('plan',{plan,tasks});
-  for(const t of tasks){
-    const e=CAST.find(c=>c.id===t.who);
-    if(!ready(e)){ feedAdd('error',t.who,'<b>'+e.first+'</b> محتاج مفتاح '+providerOf(e).short+' — المهمة اتخطت'); continue; }
-    await runTask(t.who,t.brief||t.title);
-  }
+  feedAdd('plan','pm','<b>مريم</b> قسّمت الشغل على '+tasks.length+' مهام '+SIM);
+  save(); emit('state'); emit('plan',{plan:{plan:'تقسيم محاكاة'},tasks});
+  for(const t of tasks){ await runTask(t.who,t.brief||t.title); }
   return {ok:true,tasks};
 }
 
 /* ---------------- helpers ---------------- */
 function artifactFrom(e,json,meta){
   return {id:'a'+(state.seq++),empId:e.id,title:json.title||'مخرج جديد',summary:json.summary||'',
-    body:json.body||'',html:(json.html||'').trim(),at:Date.now(),
-    provider:meta.provider,model:meta.model,ms:meta.ms};
-}
-function normalize(text,brief){
-  try{ const j=parseJSON(text); return {title:j.title||brief.slice(0,50),summary:j.summary||'',body:j.body||text,html:j.html||''}; }
-  catch(e){ return {title:brief.slice(0,50),summary:'رد نصي من الموظف',body:text,html:''}; }
+    body:json.body||'',html:(json.html||'').trim(),at:Date.now(),sim:true,ms:(meta&&meta.ms)||0};
 }
 function parseJSON(text){
   let t=(text||'').trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
@@ -442,17 +270,7 @@ function parseJSON(text){
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
 /* ---------------- public ---------------- */
-window.Office={CAST,PROVIDERS,state,save,runTask,runSplit,feedAdd,esc,emit,parseJSON,
-  providerOf,provId,keyOf,modelOf,baseOf,ready,usageOf,
-  firstFreeKey(){ const p=CAST.find(e=>PROVIDERS[provId(e)].free&&!ready(e)); return p?provId(p):null; },
-  tryPending(){
-    const p=state.pendingFirst; if(!p) return;
-    const e=CAST.find(c=>c.id===p.id); if(!e||!ready(e)) return;
-    state.pendingFirst=null; save();
-    feedAdd('note',p.id,'المفتاح وصل — <b>'+e.first+'</b> بيبدأ البريف المحفوظ');
-    setTimeout(()=>execTask(e,p.brief),600);
-  },
-  reset(){ localStorage.removeItem(SKEY); state=blank(); save(); emit('state'); emit('feed'); },
-  setKey(pid,k){ state.settings.keys[pid]=k; save(); }
+window.Office={CAST,state,save,runTask,runSplit,feedAdd,esc,emit,parseJSON,clip,SIM,
+  reset(){ localStorage.removeItem(SKEY); state=blank(); save(); emit('state'); emit('feed'); }
 };
 })();

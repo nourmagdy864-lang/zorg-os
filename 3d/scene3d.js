@@ -952,7 +952,6 @@ function paintLabels(){
     var t=team[id]||{}, m=st.states[id]||{};
     var txt='';
     if(t.status==='working'&&t.task&&t.task.title) txt=t.task.title;
-    else if(m.noKey) txt='محتاج مفتاح';
     else if(t.status==='done') txt='خلّص';
     txt=String(txt).replace(/\s+/g,' ').trim();
     if(txt.length>26) txt=txt.slice(0,25)+'…';
