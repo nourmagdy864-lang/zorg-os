@@ -117,7 +117,10 @@ function station(id,e){
   const pos=POS[id], [sx,sy]=iso(pos.x,pos.y);
   const front=(pos.x+pos.y)>0.2;
   let s='<g class="station'+(front?' front':' back')+'" data-id="'+id+'" data-room="'+(e.room||'a')+'" transform="translate('+sx.toFixed(1)+','+sy.toFixed(1)+')">';
-  s+='<g class="seatwrap"><g class="chair">'+chair()+'</g><g class="seat" transform="translate(0,-52)">'+seated(e)+'</g></g>';
+  s+='<g class="seatwrap"><g class="chair">'+chair()+'</g>'+
+     '<g transform="translate(0,-52)"><rect x="-9.6" y="4" width="19.2" height="21" rx="6" fill="#2A2E32" stroke="rgba(255,255,255,.08)" stroke-width=".7"/>'+
+     '<rect x="-8.4" y="6" width="16.8" height="16" rx="5" fill="#1F2327"/></g>'+
+     '<g class="seat" transform="translate(0,-52) scale(1.12)">'+seated(e)+'</g></g>';
   s+=desk(pos.kind);
   s+='<g class="arms" transform="translate(0,-52)">'+armsSeated(e)+'</g>';
   s+='<g class="emp" data-id="'+id+'" tabindex="0" role="button" aria-label="'+e.first+' — '+e.role+'">';

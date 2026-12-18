@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07080A">
+<title>ZORG OS — الباب</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07080A; --card:#101214; --line:rgba(255,255,255,.08);
+  --ink:#F1ECE4; --ink2:#C6BFB2; --muted:#8B857A; --muted2:#615C54;
+  --amber:#E8A45F; --amber2:#F2C08A; --ok:#8CC6A2; --bad:#E2604F;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;background:
+    radial-gradient(120% 60% at 50% -12%,rgba(232,164,95,.07),transparent 62%),
+    radial-gradient(90% 50% at 50% 110%,rgba(140,198,162,.05),transparent 60%),
+    var(--bg);
+  color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;
+  display:grid;place-items:center;padding:22px;
+  -webkit-font-smoothing:antialiased;
+}
+.gate{width:100%;max-width:352px}
+.card{
+  background:linear-gradient(180deg,#14171B,#0D0F12 70%);
+  border:1px solid var(--line);border-radius:24px;
+  padding:22px 18px 18px;
+  box-shadow:0 30px 70px -40px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.05);
+  position:relative;overflow:hidden;
+}
+.card::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(70% 40% at 50% 0%,rgba(232,164,95,.10),transparent 70%);
+}
+.mark{
+  width:44px;height:44px;border-radius:13px;display:grid;place-items:center;
+  background:linear-gradient(160deg,var(--amber2),var(--amber) 60%,#C98243);
+  box-shadow:0 8px 22px -10px rgba(232,164,95,.75),inset 0 1px 0 rgba(255,255,255,.35);
+  margin-bottom:13px;
+}
+.mark svg{width:20px;height:20px}
+h1{margin:0;font-size:16px;font-weight:600;letter-spacing:.1em}
+.promise{margin:5px 0 0;font-size:12.5px;color:var(--muted);line-height:1.65}
+form{margin-top:20px}
+.label{font-size:10.5px;color:var(--muted);margin-bottom:6px;letter-spacing:.02em}
+.field{position:relative}
+input{
+  width:100%;height:48px;border-radius:13px;border:1px solid var(--line);
+  background:#0A0C0E;color:var(--ink);font-family:inherit;font-size:15px;font-weight:500;
+  padding:0 44px 0 14px;letter-spacing:.14em;
+  transition:border-color .25s var(--ease),box-shadow .25s var(--ease);
+}
+input:focus{outline:none;border-color:rgba(232,164,95,.5);box-shadow:0 0 0 3px rgba(232,164,95,.10)}
+input::placeholder{letter-spacing:normal;color:var(--muted2);font-weight:400}
+.eye{
+  position:absolute;inset-inline-end:6px;top:6px;width:36px;height:36px;border-radius:10px;
+  display:grid;place-items:center;color:var(--muted);background:none;border:0;cursor:pointer;
+}
+.eye svg{width:16px;height:16px}
+.underline{
+  height:2px;border-radius:2px;background:transparent;margin:8px 2px 0;
+  transform:scaleX(0);transform-origin:50%;transition:transform .35s var(--ease),background .25s;
+}
+.underline.on{transform:scaleX(1)}
+.underline.bad{background:var(--bad)}
+.underline.good{background:var(--ok)}
+.msg{
+  min-height:18px;font-size:11.5px;margin:6px 2px 0;color:var(--muted);
+  opacity:0;transform:translateY(-2px);transition:opacity .25s,transform .25s;
+}
+.msg.show{opacity:1;transform:none}
+.msg.bad{color:#F0937F}
+.msg.good{color:var(--ok)}
+button.go{
+  width:100%;height:48px;margin-top:12px;border-radius:13px;border:0;cursor:pointer;
+  font-family:inherit;font-size:14px;font-weight:600;letter-spacing:.02em;
+  background:linear-gradient(160deg,var(--amber2),var(--amber));
+  color:#191307;transition:opacity .25s var(--ease),transform .2s var(--ease),filter .25s;
+}
+button.go:disabled{opacity:.32;cursor:not-allowed;filter:saturate(.5)}
+button.go:not(:disabled):active{transform:scale(.985)}
+.foot{margin-top:14px;font-size:10px;color:var(--muted2);text-align:center;line-height:1.7}
+/* thrown-out dots */
+.dot{
+  position:absolute;top:50%;width:5px;height:5px;border-radius:50%;
+  background:var(--ink2);pointer-events:none;opacity:0;
+}
+@keyframes flyOut{
+  0%{opacity:.9;transform:translate(0,0) scale(1)}
+  60%{opacity:.7}
+  100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.5) rotate(var(--rot))}
+}
+.fly{animation:flyOut .62s var(--ease) forwards}
+@keyframes shake{
+  0%,100%{transform:translateX(0)}
+  18%{transform:translateX(-7px)}
+  38%{transform:translateX(6px)}
+  58%{transform:translateX(-4px)}
+  78%{transform:translateX(2px)}
+}
+.shake{animation:shake .5s ease-in-out}
+/* success */
+.done{position:absolute;inset:0;display:none;place-items:center;background:rgba(10,12,14,.96);z-index:5}
+.done.on{display:grid;animation:fadeIn .35s var(--ease) both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.tick{width:74px;height:74px;border-radius:50%;border:2px solid var(--ok);display:grid;place-items:center;
+  box-shadow:0 0 0 0 rgba(140,198,162,.35);animation:tickPulse 1.2s var(--ease) infinite}
+@keyframes tickPulse{0%{box-shadow:0 0 0 0 rgba(140,198,162,.34)}70%{box-shadow:0 0 0 18px rgba(140,198,162,0)}100%{box-shadow:0 0 0 0 rgba(140,198,162,0)}}
+.tick svg{width:34px;height:34px;stroke:var(--ok);stroke-width:2.6;fill:none;
+  stroke-dasharray:40;stroke-dashoffset:40;animation:draw .5s .12s var(--ease) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.done p{margin:14px 0 0;font-size:12.5px;color:var(--ink2);text-align:center}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="gate">
+  <div class="card">
+    <div class="mark"><svg viewBox="0 0 24 24"><path d="M5 5h14l-9 14h9" fill="none" stroke="#141110" stroke-width="2.6" stroke-linecap="square"/></svg></div>
+    <h1>ZORG OS</h1>
+    <p class="promise">المكتب ده شغلنا. اكتب كلمة السر وادخل.</p>
+
+    <form id="f" autocomplete="off">
+      <div class="label">كلمة السر</div>
+      <div class="field" id="field">
+        <input id="pw" type="password" inputmode="text" spellcheck="false" autocomplete="current-password" placeholder="••••••••" aria-label="كلمة السر">
+        <button class="eye" id="eye" type="button" aria-label="إظهار كلمة السر">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
+        </button>
+      </div>
+      <div class="underline" id="ul"></div>
+      <p class="msg" id="msg"></p>
+      <button class="go" id="go" type="submit" disabled>افتح المكتب</button>
+    </form>
+    <p class="foot">الباب بيتقفل على الشغل بس. مفيش حاجة بتتفتح قبل كلمة السر.</p>
+
+    <div class="done" id="done">
+      <div style="display:grid;place-items:center">
+        <div class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <p>فتحنا. جاري الدخول…</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const AUTH='/ .netlify/functions/auth'.replace(' ','');
+  const LOCAL = location.hostname==='localhost' || location.hostname==='127.0.0.1';
+  const $=id=>document.getElementById(id);
+  const pw=$('pw'), go=$('go'), ul=$('ul'), msg=$('msg'), field=$('field'), done=$('done'), form=$('f');
+
+  pw.addEventListener('input',()=>{
+    go.disabled = pw.value.length===0;
+    ul.className='underline'; ul.style.background='transparent'; msg.className='msg'; msg.style.opacity='0';
+  });
+
+  $('eye').addEventListener('click',()=>{
+    pw.type = pw.type==='password' ? 'text' : 'password';
+    pw.focus();
+  });
+
+  function throwOut(){
+    const r=field.getBoundingClientRect();
+    for(let i=0;i<9;i++){
+      const d=document.createElement('span');
+      d.className='dot';
+      d.style.insetInlineStart=(12+i*7)+'px';
+      d.style.setProperty('--dx',(Math.random()*70-35).toFixed(0)+'px');
+      d.style.setProperty('--dy',(58+Math.random()*46).toFixed(0)+'px');
+      d.style.setProperty('--rot',(Math.random()*220-110).toFixed(0)+'deg');
+      field.appendChild(d);
+      requestAnimationFrame(()=>d.classList.add('fly'));
+      setTimeout(()=>d.remove(),700);
+    }
+  }
+
+  function wrong(){
+    throwOut();
+    field.classList.add('shake');
+    ul.className='underline on'; ul.style.background='#E2604F';
+    msg.textContent='كلمة السر غلط';
+    msg.className='msg show'; msg.style.color='#F0937F'; msg.style.opacity='1';
+    setTimeout(()=>field.classList.remove('shake'),520);
+    setTimeout(()=>{ pw.value=''; go.disabled=true; pw.focus(); },520);
+  }
+
+  function right(){
+    ul.className='underline on'; ul.style.background='#8CC6A2';
+    msg.textContent='صح';
+    msg.className='msg show'; msg.style.color='#8CC6A2'; msg.style.opacity='1';
+    done.classList.add('on');
+    setTimeout(()=>{ location.replace('/office/'); },900);
+  }
+
+  async function submit(e){
+    e.preventDefault();
+    if(!pw.value) return;
+    go.disabled=true; go.textContent='بيفتح…';
+    let ok=false;
+    if(LOCAL){ ok = pw.value==='demo'; await new Promise(r=>setTimeout(r,450)); }
+    else{
+      try{
+        const res=await fetch(AUTH,{method:'POST',headers:{'content-type':'application/json'},
+          body:JSON.stringify({password:pw.value}),credentials:'same-origin'});
+        ok = res.ok;
+      }catch(err){ ok=false; }
+    }
+    go.textContent='افتح المكتب';
+    if(ok) right(); else wrong();
+  }
+  form.addEventListener('submit',submit);
+  if(LOCAL && location.search.includes('notrans')){
+    const st=document.createElement('style'); st.textContent='*{transition:none!important;animation:none!important}';
+    document.head.appendChild(st);
+  }
+  if(LOCAL && location.hash){
+    const h=location.hash.slice(1);
+    setTimeout(()=>{ pw.value = h==='right' ? 'demo' : 'nope'; go.disabled=false; form.dispatchEvent(new Event('submit')); }, 250);
+  }
+})();
+</script>
+</body>
+</html>

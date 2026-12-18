@@ -1,0 +1,16 @@
+[build]
+  publish = "."
+
+[functions]
+  directory = "netlify/functions"
+
+# office lives under /office/ ; the gate is the front door
+[[redirects]]
+  from = "/"
+  to = "/gate.html"
+  status = 200
+
+[[redirects]]
+  from = "/office"
+  to = "/office/index.html"
+  status = 200
