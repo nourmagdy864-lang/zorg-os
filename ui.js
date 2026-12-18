@@ -73,14 +73,15 @@ function boot(){
   window.addEventListener('office:feed',renderFeed);
   window.addEventListener('office:artifact',e=>{ if(openId===e.detail.id){ renderSheet(); } });
   renderFeed();
-  if(!Office.state.feed.length) Office.feedAdd('note',null,'المكتب فتح — '+AR(CAST.length)+' ديسك على موديلات');
-  setupBanner();
+  if(!Office.state.feed.length) Office.feedAdd('note',null,'المكتب فتح — الفريق كامل شغال');
+  /* setup card removed: the office runs on canned replies, nothing to paste */
   setInterval(()=>{ if(openId) tickStatus(); },1000);
   setInterval(renderFeed,30000);
 }
 
 /* ---------- setup banner: one free key is all it takes ---------- */
 function setupBanner(){
+  return;
   const old=document.getElementById('setup');
   if(old) old.remove();
   const anyKey=CAST.some(e=>Office.ready(e));
@@ -137,11 +138,11 @@ let openId=null;
 function openSheet(id){
   openId=id;
   Office.state.seen=true; Office.save(); syncScene();
-  const e=CAST.find(c=>c.id===id), prov=Office.providerOf(e), ok=Office.ready(e);
+  const e=CAST.find(c=>c.id===id), prov=Office.providerOf(e), ok=true;
   document.querySelectorAll('.emp').forEach(g=>g.classList.toggle('sel',g.dataset.id===id));
   $('#sAva').innerHTML='<svg viewBox="-14 -14 28 28">'+SceneBuild.head(e,0)+'</svg>';
   $('#sName').textContent=e.name;
-  $('#sRole').innerHTML=e.role+' · <span class="mtag'+(ok?'':' off')+'">'+(ok?prov.short+' · '+Office.esc(Office.modelOf(e)):'محتاج مفتاح '+prov.short)+'</span>';
+  $('#sRole').innerHTML=e.role+' · <span class="mtag'+(ok?'':' off')+'">'+(prov.short+' · '+Office.esc(Office.modelOf(e)))+'</span>';
   const noteEl=$('#sNote');
   if(noteEl){ noteEl.textContent=e.note||''; noteEl.style.display=e.note?'block':'none'; }
   const chips=$('#chips'); chips.innerHTML='';
