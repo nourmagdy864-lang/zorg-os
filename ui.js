@@ -101,7 +101,8 @@ function setupBanner(){
 function buildRoomSwitch(){
   const wrap=el('div','rooms');
   wrap.innerHTML='<button class="rbtn on" data-view="all">المكتب</button>'+
-    '<button class="rbtn" data-view="meet">قاعة الاجتماعات</button>';
+    '<button class="rbtn" data-view="meet">قاعة الاجتماعات</button>'+
+        '<button class="rbtn" data-view="walk">امشي</button>';
   const room=document.getElementById('room');
   room.appendChild(wrap);
   wrap.querySelectorAll('.rbtn').forEach(b=>b.addEventListener('click',()=>{

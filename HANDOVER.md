@@ -62,3 +62,12 @@ position/target), `?bx=&by=&bz=` (balcony direction), `?z=` (default-view fill f
 - Screen textures are drawn on canvas; the text on them is decorative, not real content.
 - The desk rows are dense; at 360 px the far row is small. That is the trade for showing
   the whole floor.
+
+
+## Balcony plate (latest)
+The balcony background is a real photograph of Stanley Bridge (Pexels 17408308, see media/LICENCE.md), turned into a slow push-in video. It is a full-bleed DOM video behind the transparent WebGL canvas; the 3D deck and rail sit in front. The modelled bridge is hidden in the balcony view (userData.plate). The shipped live build has the balcony tab removed; re-enable it by restoring the button in ui.js buildRoomSwitch and `balcony` in the view regex in office3d.js. HORIZON=0.63, SC=1.25 in layoutPlate().
+
+## Walk mode + screens (new)
+- Tab "امشي" (view=walk): eye-level camera (y 1.62, fov 72). Hold the four arrows to walk, drag the scene to look, tap any monitor to open it. Desks were re-spaced (x +-1.85, rows 1.65 apart) so there are aisles. Collision rects are in `walkRects()` in office3d.js.
+- `screens.js`: animated simulated screens (`ZScreen.draw`) used both for the in-scene monitor textures (redrawn 5x/s) and for the tap viewer. All content is invented demo text, labelled so in the viewer. No data feed.
+- Test hooks: ?view=walk&still=1&wx=&wz=&wy=&wp= (pose), &tap=x,y (tap), &sv=<id> (open viewer), &tapdbg=1.
