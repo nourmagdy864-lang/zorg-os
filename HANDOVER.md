@@ -62,7 +62,3 @@ position/target), `?bx=&by=&bz=` (balcony direction), `?z=` (default-view fill f
 - Screen textures are drawn on canvas; the text on them is decorative, not real content.
 - The desk rows are dense; at 360 px the far row is small. That is the trade for showing
   the whole floor.
-
-
-## Balcony plate (latest)
-The balcony background is a real photograph of Stanley Bridge (Pexels 17408308, see media/LICENCE.md), turned into a slow push-in video. It is a full-bleed DOM video behind the transparent WebGL canvas; the 3D deck and rail sit in front. The modelled bridge is hidden in the balcony view (userData.plate). The shipped live build has the balcony tab removed; re-enable it by restoring the button in ui.js buildRoomSwitch and `balcony` in the view regex in office3d.js. HORIZON=0.63, SC=1.25 in layoutPlate().
