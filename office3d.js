@@ -1417,6 +1417,7 @@ function buildFloor(){
   g.add(buildShell());
   g.add(buildBalcony());
   g.add(buildSea());
+  var sv=buildSeaView(); sv.position.set(0,0,-7.2); g.add(sv);
   g.add(buildMeetingRoom());
   /* the room is 1.2 m deeper than the overhead layout needed: the lounge, counter and credenza sit at the far end, so the desks leave real aisles */
   var lg=buildLounge(), cg=buildCounter(), cr=buildCredenza();
@@ -1601,6 +1602,97 @@ function fitCamera(animate){
   if(!animate){ st.camera.position.copy(sol.pos); CAM_LOOK.copy(sol.target); st.camera.lookAt(sol.target); st.camera.updateMatrixWorld(true); }
 }
 
+
+/* ---------------------------------------------------------------- the sea view (walk mode)
+   a real photograph of Stanley Bridge wrapped on a big cylinder around the balcony, so it holds
+   its perspective as you turn your head. the water ripples and glints in a shader, and cars
+   drive across the bridge road. */
+var SEAV={ R:45, span:1.75, aspect:2800/2074, horizonV:0.627, roadV:0.672, group:null, uT:{value:0}, cars:[], eye:1.5 };
+function carTex(body){
+  return tex(96,40,function(x,w,h){
+    x.clearRect(0,0,w,h);
+    var g=x.createLinearGradient(0,h*0.2,0,h); g.addColorStop(0,body[0]); g.addColorStop(1,body[1]);
+    x.fillStyle=g; x.beginPath(); x.moveTo(4,h-8); x.lineTo(4,h-17); x.quadraticCurveTo(10,h-20,26,h-23); x.quadraticCurveTo(34,h-34,52,h-34);
+    x.quadraticCurveTo(70,h-33,76,h-23); x.quadraticCurveTo(90,h-20,92,h-14); x.lineTo(92,h-8); x.closePath(); x.fill();
+    x.fillStyle='rgba(20,30,44,.78)'; x.beginPath(); x.moveTo(32,h-23); x.quadraticCurveTo(38,h-31,52,h-31); x.quadraticCurveTo(66,h-30,70,h-23); x.closePath(); x.fill();
+    x.fillStyle='#07080a'; x.beginPath(); x.arc(24,h-7,7,0,6.3); x.arc(72,h-7,7,0,6.3); x.fill();
+    x.fillStyle='rgba(255,70,50,.95)'; x.fillRect(3,h-19,6,4);
+    x.fillStyle='rgba(255,245,210,.98)'; x.fillRect(88,h-19,5,4);
+    var gl=x.createRadialGradient(93,h-17,1,93,h-17,14); gl.addColorStop(0,'rgba(255,236,190,.55)'); gl.addColorStop(1,'rgba(255,236,190,0)');
+    x.fillStyle=gl; x.fillRect(78,h-32,18,28);
+    var gr=x.createRadialGradient(5,h-17,1,5,h-17,12); gr.addColorStop(0,'rgba(255,60,40,.5)'); gr.addColorStop(1,'rgba(255,60,40,0)');
+    x.fillStyle=gr; x.fillRect(0,h-30,16,26);
+  });
+}
+function buildSeaView(){
+  var g=new T.Group(); g.userData.walkOnly=true; g.visible=false;
+  /* the sky and water that carry on past the photograph, all the way round */
+  var bgc=document.createElement('canvas'); bgc.width=8; bgc.height=256; var bx=bgc.getContext('2d');
+  var gr=bx.createLinearGradient(0,0,0,256);
+  gr.addColorStop(0.00,'#16233a'); gr.addColorStop(0.30,'#2c4264'); gr.addColorStop(0.47,'#6d86a8');
+  gr.addColorStop(0.50,'#7f98ac'); gr.addColorStop(0.505,'#2a6670'); gr.addColorStop(0.53,'#0a1c22'); gr.addColorStop(0.62,'#070f12'); gr.addColorStop(1.0,'#040809');
+  bx.fillStyle=gr; bx.fillRect(0,0,8,256);
+  var bt=new T.CanvasTexture(bgc); bt.colorSpace=T.SRGBColorSpace;
+  var dome=new T.Mesh(new T.SphereGeometry(170,24,16),new T.MeshBasicMaterial({map:bt,side:T.BackSide,fog:false,depthWrite:false}));
+  dome.renderOrder=-3; dome.position.y=SEAV.eye; g.add(dome);
+  /* the photograph */
+  var Rr=SEAV.R, arc=Rr*SEAV.span, H=arc/SEAV.aspect;
+  var yTop=SEAV.eye+SEAV.horizonV*H;
+  var geom=new T.CylinderGeometry(Rr,Rr,H,64,1,true,Math.PI-SEAV.span/2,SEAV.span);
+  var mt=new T.MeshBasicMaterial({color:0xffffff,side:T.BackSide,fog:false,transparent:true,depthWrite:false});
+  mt.onBeforeCompile=function(sh){
+    sh.uniforms.uT=SEAV.uT;
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uT;')
+    .replace('#include <map_fragment>',`
+      vec2 q=vMapUv;
+      float vv=1.0-q.y;
+      vec3 c0=texture2D(map,q).rgb;
+      float wet=smoothstep(0.025,0.10,(c0.g+c0.b)*0.5-c0.r)*smoothstep(0.62,0.66,vv)*(1.0-smoothstep(0.765,0.80,vv));
+      float w1=sin(q.x*1500.0+uT*1.7+vv*90.0), w2=sin(q.x*640.0-uT*1.1+vv*210.0);
+      vec2 q2=q;
+      q2.x+=wet*(w1*0.0024+w2*0.0016);
+      q2.y+=wet*sin(q.x*420.0+uT*1.3)*0.0020;
+      vec4 sampledDiffuseColor=texture2D(map,q2);
+      float lum=dot(sampledDiffuseColor.rgb,vec3(0.3,0.5,0.2));
+      float gl=pow(max(0.0,sin(q.x*900.0+uT*2.3)*sin(vv*420.0-uT*1.7+q.x*260.0)),10.0);
+      sampledDiffuseColor.rgb+=wet*gl*smoothstep(0.08,0.3,lum)*vec3(1.0,0.80,0.58)*0.5;
+      float ef=smoothstep(0.0,0.05,vMapUv.x)*(1.0-smoothstep(0.95,1.0,vMapUv.x));
+      sampledDiffuseColor.a*=ef;
+      diffuseColor*=sampledDiffuseColor;`);
+  };
+  var cyl=new T.Mesh(geom,mt); cyl.position.y=yTop-H/2; cyl.renderOrder=-2; g.add(cyl);
+  new T.TextureLoader().load('./media/seaview.jpg',function(t){
+    t.colorSpace=T.SRGBColorSpace; t.wrapS=T.RepeatWrapping; t.repeat.x=-1; t.offset.x=1; t.anisotropy=4;
+    mt.map=t; mt.needsUpdate=true;
+  });
+  /* cars on the bridge road */
+  var bodies=[['#2b2f36','#121418'],['#8c2f26','#3c1411'],['#d7d4cc','#8a877f'],['#1e3552','#0d1a2a'],['#c9a24a','#6a5420'],['#222','#0a0a0a']];
+  var road=SEAV.eye-(SEAV.roadV-SEAV.horizonV)*H;
+  var carW=3.6, carH=carW*40/96;
+  for(var i=0;i<9;i++){
+    var dir=(i%2===0)?1:-1;
+    var m=new T.Mesh(new T.PlaneGeometry(carW,carH),new T.MeshBasicMaterial({map:carTex(bodies[i%bodies.length]),transparent:true,depthWrite:false,fog:false}));
+    m.scale.x=dir; m.renderOrder=-1;
+    var car={m:m,u:0.03+(i*0.113)%0.9,sp:(0.026+((i*37)%7)*0.005)*dir,dy:(dir>0?-0.05:0.10)};
+    g.add(m); SEAV.cars.push(car);
+  }
+  SEAV.road=road; SEAV.group=g;
+  return g;
+}
+function seaTick(t,dt){
+  if(!SEAV.group||!SEAV.group.visible) return;
+  SEAV.uT.value=t;
+  var Rr=SEAV.R-0.6;
+  for(var i=0;i<SEAV.cars.length;i++){
+    var c=SEAV.cars[i]; c.u+=c.sp*dt; if(c.u>0.93) c.u=0.03; if(c.u<0.03) c.u=0.93;
+    var th=Math.PI+SEAV.span*(0.5-c.u);
+    c.m.position.set(Rr*Math.sin(th),SEAV.road+c.dy,Rr*Math.cos(th));
+    c.m.rotation.y=th+Math.PI;
+    var vis=(c.u>0.645&&c.u<0.775)?0:1;               /* they pass behind the towers */
+    c.m.material.opacity=vis;
+  }
+}
+
 /* ---------------------------------------------------------------- walk mode (eye level) */
 window.__walkPause=function(p){ if(p){ WALK.k.f=WALK.k.b=WALK.k.l=WALK.k.r=0; } if(WALK.ui) WALK.ui[0].style.pointerEvents=p?'none':''; };
 var WALK={ x:-0.60, z:5.5, yaw:0, pitch:-0.04, eye:1.62, rad:0.13, fov:72,
@@ -1618,17 +1710,23 @@ function walkRects(){
   r.push([-2.95,-2.50,5.75,6.25]);                           /* floor lamp */
   r.push([-1.95,1.45,-4.40,-3.00]);                          /* meeting table + chairs */
   r.push([2.38,2.86,5.7,6.2]); r.push([-3.0,-2.55,-2.35,-1.85]); r.push([2.55,3.0,-2.35,-1.85]);
+  /* balcony furniture */
+  r.push([-2.30,-1.60,-6.90,-5.00]); r.push([-1.00,-0.30,-6.90,-5.00]); r.push([0.28,0.98,-6.25,-5.60]);
+  r.push([2.20,2.90,-6.50,-5.80]); r.push([-2.95,-2.35,-6.50,-5.80]);
   return r;
 }
 function walkBlocked(x,z){
   var rad=WALK.rad, i, q;
-  var inDoor=(x>1.62&&x<2.18);                               /* the meeting-room door is x 1.55..2.25 */
-  var zmin=inDoor?-4.80:-2.25;
-  if(z<zmin) return true;
-  if(z<-2.25&&z>-2.55&&!inDoor) return true;
   if(x<R.x0+0.16||x>R.x1-0.16) return true;
   if(z>R.z1-0.30) return true;
-    for(i=0;i<WALK.rects.length;i++){
+  var inDoor=(x>1.62&&x<2.18);                               /* the meeting-room door is x 1.55..2.25 */
+  var bDoor=(x>0.74&&x<2.16);                                /* the balcony door is x 0.55..2.35 */
+  if(z<-8.45) return true;
+  if(z<-5.25){ /* the balcony deck */ }
+  else if(z<-4.80){ if(!bDoor) return true; }                /* through the sliding door */
+  else if(z<-2.55){ }                                        /* inside the meeting room */
+  else if(z<-2.25){ if(!inDoor) return true; }               /* the glass wall and its door */
+  for(i=0;i<WALK.rects.length;i++){
     q=WALK.rects[i];
     if(x>q[0]-rad&&x<q[1]+rad&&z>q[2]-rad&&z<q[3]+rad) return true;
   }
@@ -1815,12 +1913,12 @@ function layoutPlate(){
   if(!HOST) return;
   for(var i=0;i<st.plate.length;i++) st.plate[i].visible=!bal;
   if(st.scene){ st.scene.traverse(function(o){
-    if(o.userData&&o.userData.plate){ o.visible=!bal; return; }
+    if(o.userData&&o.userData.plate){ o.visible=!(bal||st.view==='walk'); return; }
     if(o.userData&&o.userData.glassPanel){ o.visible=!bal; return; }
     if(o.userData&&o.userData.balusters){ o.visible=bal; return; }
     if(!o.isMesh||!o.geometry) return;
     var pr=o.geometry.parameters;
-    if(pr&&o.geometry.type==='PlaneGeometry'&&pr.width>18&&pr.height>18&&!o.userData.deck) o.visible=!bal;
+    if(pr&&o.geometry.type==='PlaneGeometry'&&pr.width>18&&pr.height>18&&!o.userData.deck&&!o.userData.walkOnly) o.visible=!(bal||st.view==='walk');
   }); }
   var box=(HOST.closest&&HOST.closest('.room3d'))||HOST.parentNode||HOST;
   if(box&&box.classList) box.classList.toggle('sea',bal);
@@ -1845,8 +1943,10 @@ function layoutPlate(){
   if(qn('still',0)!==1){ try{ var pr=v.play(); if(pr&&pr.catch) pr.catch(function(){}); }catch(e){} }
 }
 function setView(v){
-  var was=st.view;
+  var was=st.view, toBal=(v==='balcony');
+  if(toBal) v='walk';
   st.view=(v==='meet'||v==='walk')?v:'all';
+  if(toBal){ WALK.x=1.55; WALK.z=-6.7; WALK.yaw=0; WALK.pitch=-0.15; }
   if(st.ready){
     if(was==='walk'&&st.view!=='walk') walkLeave();
     if(st.view==='walk') walkEnter();
@@ -1971,8 +2071,8 @@ function mountNow(host,castData){
     st.hidden=document.hidden; if(!st.hidden) st.last=0;
   });
 
-  var mv=/[?&]view=(all|meet|walk)/.exec(location.search||'');
-  if(mv){ st.view=mv[1]; if(st.view==='walk'){ walkEnter(); var wq=qn('wx',NaN); if(isFinite(wq)) WALK.x=wq; wq=qn('wz',NaN); if(isFinite(wq)) WALK.z=wq; wq=qn('wy',NaN); if(isFinite(wq)) WALK.yaw=wq; wq=qn('wp',NaN); if(isFinite(wq)) WALK.pitch=wq; walkApply(); st.camera.updateMatrixWorld(true); } else fitCamera(); }
+  var mv=/[?&]view=(all|meet|walk|balcony)/.exec(location.search||'');
+  if(mv){ st.view=mv[1]; if(st.view==='balcony'){ st.view='walk'; WALK.x=1.55; WALK.z=-6.7; WALK.yaw=0; WALK.pitch=-0.15; } if(st.view==='walk'){ walkEnter(); var wq=qn('wx',NaN); if(isFinite(wq)) WALK.x=wq; wq=qn('wz',NaN); if(isFinite(wq)) WALK.z=wq; wq=qn('wy',NaN); if(isFinite(wq)) WALK.yaw=wq; wq=qn('wp',NaN); if(isFinite(wq)) WALK.pitch=wq; walkApply(); st.camera.updateMatrixWorld(true); } else fitCamera(); }
   layoutPlate();
   var tp=/[?&]tap=([0-9.]+),([0-9.]+)/.exec(location.search||''); if(tp) setTimeout(function(){ var r=st.host.getBoundingClientRect(); walkTap(r.left+parseFloat(tp[1]),r.top+parseFloat(tp[2])); },1500);
   st.last=0; st.frames=0; st.acc=0;
@@ -2033,6 +2133,7 @@ function frame(now){
     cu.m.position.y=Math.sin(t*cu.sp*0.63+cu.ph*1.7)*0.095;
   }
 
+  seaTick(t,dt);
   /* the screens are awake: redraw the shared monitor textures a few times a second */
   st.scrT=(st.scrT||0)+dt;
   if(st.scrT>0.2&&window.ZScreen&&st.view!=='balcony'){
