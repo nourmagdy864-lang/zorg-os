@@ -1696,7 +1696,7 @@ function walkUI(){
   });
   function end(e){
     if(!drag||e.pointerId!==drag.id) return;
-    var tap=drag.moved<9&&performance.now()-drag.t<450, cx=drag.sx, cy=drag.sy; drag=null;
+    var tap=drag.moved<10, cx=drag.sx, cy=drag.sy; drag=null;
     if(tap) walkTap(cx,cy);
   }
   look.addEventListener('pointerup',end); look.addEventListener('pointercancel',function(){ drag=null; });
@@ -1709,9 +1709,18 @@ function walkTap(cx,cy){
   var hit=rc.intersectObjects(st.screens,false)[0];
   if(/[?&]tapdbg=1/.test(location.search||'')) (function(){ var o=[],v=new T.Vector3(); st.screens.forEach(function(m){ m.getWorldPosition(v); var d=v.distanceTo(st.camera.position); v.project(st.camera); if(v.z<1&&Math.abs(v.x)<1&&Math.abs(v.y)<1&&d<6) o.push(m.userData.screen.id+':'+Math.round((v.x*.5+.5)*r.width)+','+Math.round((-v.y*.5+.5)*r.height)+'@'+d.toFixed(1)); }); st.dbgp=o.join(' | '); })();
   document.title=st.dbgp+' || tap n='+st.screens.length+' hit='+(hit?hit.object.userData.screen.id+'@'+hit.distance.toFixed(2):'none');
-  if(hit&&hit.distance<5.5){
-    st.host.dispatchEvent(new CustomEvent('screen',{detail:hit.object.userData.screen,bubbles:true}));
+  var pick=(hit&&hit.distance<6.5)?hit.object.userData.screen:null;
+  if(!pick){
+    /* fat-finger fallback: the nearest monitor whose centre is within ~34px of the tap */
+    var best=1e9, pv=new T.Vector3();
+    st.screens.forEach(function(m){
+      m.getWorldPosition(pv); var dist=pv.distanceTo(st.camera.position); if(dist>6.5) return;
+      pv.project(st.camera); if(pv.z>1) return;
+      var px=(pv.x*0.5+0.5)*r.width+r.left, py=(-pv.y*0.5+0.5)*r.height+r.top;
+      var dd=Math.hypot(px-cx,py-cy); if(dd<34&&dd<best){ best=dd; pick=m.userData.screen; }
+    });
   }
+  if(pick) st.host.dispatchEvent(new CustomEvent('screen',{detail:pick,bubbles:true}));
 }
 function walkEnter(){
   walkUI();
