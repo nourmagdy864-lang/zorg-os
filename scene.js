@@ -61,7 +61,7 @@ function head(e,cy){
 
 /* torso: shoulders 17, waist 13, collar, hem — one path, one cloth gradient */
 function torsoPath(){
-  return 'M-7.6,26 q-0.6,-14 1.2,-17.6 q2.6,-4.2 6.4,-4.2 q3.8,0 6.4,4.2 q1.8,3.6 1.2,17.6 q-7.6,2.6 -15.2,0z';
+  return 'M-6.9,27 q-0.9,-12.4 0.4,-16.4 q1.2,-3.6 3.2,-4.9 q1.6,-1.1 3.3,-1.1 q1.7,0 3.3,1.1 q2,1.3 3.2,4.9 q1.3,4 0.4,16.4 q-6.9,2.3 -13.8,0z';
 }
 function seated(e){
   const t=e.trousers||'#26282B';
@@ -70,6 +70,7 @@ function seated(e){
   s+='<g class="torso">';
   s+='<path d="'+torsoPath()+'" fill="url(#sh-'+e.id+')"/>';
   s+='<path d="'+torsoPath()+'" fill="url(#shadeL)" opacity=".42"/>';
+  s+='<path d="'+torsoPath()+'" fill="none" stroke="rgba(0,0,0,.42)" stroke-width=".7"/>';
   /* collar + placket + shoulder seams */
   s+='<path d="M-2.6,4.6 q2.6,2.4 5.2,0 l-0.8,-1.6 h-3.6z" fill="'+e.skinShade+'" opacity=".88"/>';
   s+='<path d="M0,6.4 v9" stroke="rgba(0,0,0,.12)" stroke-width="0.8"/>';
@@ -78,9 +79,9 @@ function seated(e){
   s+='<path d="M6.3,6 q0.7,6 0.3,12" fill="none" stroke="rgba(255,214,170,.26)" stroke-width="1.1" stroke-linecap="round"/>';
   s+='<path d="M-6.5,6 q-0.7,6 -0.3,12" fill="none" stroke="rgba(150,180,205,.20)" stroke-width="1" stroke-linecap="round"/>';
   /* neck */
-  s+='<rect x="-1.9" y="0.4" width="3.8" height="5" rx="1.6" fill="'+e.skinShade+'"/>';
-  s+='<path d="M-2.3,1.2 q2.3,1.3 4.6,0 v1.4 q-2.3,1.2 -4.6,0z" fill="rgba(0,0,0,.15)"/>';
-  s+='<g class="hd">'+head(e,-5.6)+'</g>';
+  s+='<rect x="-1.85" y="-0.6" width="3.7" height="6.2" rx="1.6" fill="'+e.skinShade+'"/>';
+  s+='<path d="M-2.2,0.2 q2.2,1.3 4.4,0 v1.4 q-2.2,1.2 -4.4,0z" fill="rgba(0,0,0,.16)"/>';
+  s+='<g class="hd"><g transform="translate(0,-1.58) scale(0.76)">'+head(e,-6.6)+'</g></g>';
   s+='</g>';
   return s;
 }
@@ -89,11 +90,11 @@ function seated(e){
 function armsSeated(e){
   const sleeve=e.shirt, skin=e.skin;
   const arm=(sign)=>'<g class="arm arm-'+(sign>0?'r':'l')+'" style="transform-origin:'+(sign*7.8)+'px 4px">'+
-    '<path d="M'+(sign*7.8)+',4 L'+(sign*9)+',12" stroke="url(#sl-'+e.id+')" stroke-width="3.4" stroke-linecap="round" fill="none"/>'+
-    '<path d="M'+(sign*9)+',12 L'+(sign*5.8)+',18.6" stroke="url(#sl-'+e.id+')" stroke-width="3" stroke-linecap="round" fill="none"/>'+
-    '<path d="M'+(sign*9)+',12 L'+(sign*5.8)+',18.6" stroke="rgba(0,0,0,.10)" stroke-width="1" stroke-linecap="round" fill="none"/>'+
-    '<path d="M'+(sign*6.3)+',18.6 q'+(sign*1.2)+',0.3 '+(sign*2)+',0.8 q-0.4,1.6 -1.9,1.5 q-1.5,-0.1 -1.7,-1.5z" fill="'+skin+'"/>'+
-    '<path d="M'+(sign*6)+',20.4 q0.9,0.7 1.9,0.2" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="0.5"/>'+
+    '<path d="M'+(sign*7.1)+',3.4 L'+(sign*8.6)+',11.4" stroke="url(#sl-'+e.id+')" stroke-width="3.5" stroke-linecap="round" fill="none"/>'+
+    '<path d="M'+(sign*8.6)+',11.4 L'+(sign*5.2)+',17.8" stroke="url(#sl-'+e.id+')" stroke-width="3.1" stroke-linecap="round" fill="none"/>'+
+    '<path d="M'+(sign*8.6)+',11.4 L'+(sign*5.2)+',17.8" stroke="rgba(0,0,0,.10)" stroke-width="1" stroke-linecap="round" fill="none"/>'+
+    '<path d="M'+(sign*5.7)+',17.8 q'+(sign*1.2)+',0.3 '+(sign*2)+',0.8 q-0.4,1.6 -1.9,1.5 q-1.5,-0.1 -1.7,-1.5z" fill="'+skin+'"/>'+
+    '<path d="M'+(sign*5.4)+',19.6 q0.9,0.7 1.9,0.2" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="0.5"/>'+
     '</g>';
   return arm(1)+arm(-1);
 }
@@ -145,7 +146,7 @@ function plant(x,y,sc){
 }
 
 function build(){
-  let s='<svg class="scene" viewBox="0 0 390 470" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">';
+  let s='<svg class="scene" viewBox="46 72 300 350" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">';
   s+='<defs>'+
     '<radialGradient id="shadow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>'+
     '<linearGradient id="wallA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#20242A"/><stop offset="1" stop-color="#0E1114"/></linearGradient>'+

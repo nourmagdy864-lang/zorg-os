@@ -460,3 +460,16 @@ svg.scene[data-room="b"] .decor{gap:0}
 .station.back{filter:brightness(.8) saturate(.82)}
 svg.scene[data-room="a"] g[data-room="b"]{display:none}
 svg.scene[data-room="b"] g[data-room="a"]{display:none}
+
+/* ---------- idle life ---------- */
+@keyframes headBob{0%,100%{transform:translateY(0) rotate(-.7deg)}50%{transform:translateY(-.45px) rotate(.7deg)}}
+@keyframes typeTap{0%,100%{transform:translateY(0)}45%{transform:translateY(-.55px)}70%{transform:translateY(.15px)}}
+@keyframes breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.012)}}
+.station .hd{animation:headBob 6.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 92%}
+.station .torso{animation:breathe 7.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+.station .arm{animation:typeTap 1.15s ease-in-out infinite}
+.station .arm-l{animation-delay:.42s}
+.station .arm-r{animation-delay:.13s}
+@media (prefers-reduced-motion: reduce){
+  .station .hd,.station .torso,.station .arm{animation:none}
+}
