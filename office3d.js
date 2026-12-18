@@ -754,10 +754,11 @@ function buildSea(){
   /* Stanley Bridge: a dark arch silhouette on the horizon, standing on the water at the
      far edge of the bay. no detail to squint at, just the shape you recognise. */
   (function(){
+    var bg=new T.Group(); bg.userData.plate=true; g.add(bg);
     var BZ=-35.2, base=-2.0, archH=0.74, deckH=0.32, span=3.49, n=26, W=n*span;
     var dark=new T.MeshBasicMaterial({color:new T.Color('#0a0f18'),fog:false});
-    var deck=boxMesh(W,deckH,1.76,dark); deck.position.set(0,base+archH+deckH/2,BZ); g.add(deck);
-    var rail=boxMesh(W,0.07,0.16,dark); rail.position.set(0,base+archH+deckH+0.03,BZ); g.add(rail);
+    var deck=boxMesh(W,deckH,1.76,dark); deck.position.set(0,base+archH+deckH/2,BZ); bg.add(deck);
+    var rail=boxMesh(W,0.07,0.16,dark); rail.position.set(0,base+archH+deckH+0.03,BZ); bg.add(rail);
     var shape=new T.Shape();
     shape.moveTo(0,0); shape.lineTo(span,0); shape.lineTo(span,archH); shape.lineTo(0,archH); shape.lineTo(0,0);
     var hole=new T.Path();
@@ -770,18 +771,18 @@ function buildSea(){
     var spanGeo=new T.ExtrudeGeometry(shape,{depth:1.64,bevelEnabled:false,curveSegments:10});
     for(var i=0;i<n;i++){
       var m=new T.Mesh(spanGeo,dark);
-      m.position.set(-W/2+i*span,base,BZ-0.82); g.add(m);
+      m.position.set(-W/2+i*span,base,BZ-0.82); bg.add(m);
     }
     /* a handful of lights along the deck, for scale */
     var lm=new T.MeshBasicMaterial({color:new T.Color('#ffcf9a'),fog:false});
     var lg=new T.PlaneGeometry(0.22,0.10);
     for(var k=0;k<34;k++){
       var lx=-W/2+1.4+k*(W-2.8)/33;
-      var l=new T.Mesh(lg,lm); l.position.set(lx,base+archH+deckH*0.5,BZ+0.90); g.add(l);
+      var l=new T.Mesh(lg,lm); l.position.set(lx,base+archH+deckH*0.5,BZ+0.90); bg.add(l);
     }
     /* the haze that makes it sit in the air rather than on a line */
     var hz=new T.Mesh(new T.PlaneGeometry(W+60,7.0),glowMat('#5d7896',0.10));
-    hz.position.set(0,base+1.4,BZ+1.2); g.add(hz);
+    hz.position.set(0,base+1.4,BZ+1.2); bg.add(hz);
   })();
   /* no invented shore: clean water fading into a graded sky, and the fog does the join */
   /* a couple of boats */
@@ -1652,7 +1653,7 @@ function layoutPlate(){
   var cam=st.camera;
   /* percentage geometry: the clip's waterline always lands on the bridge's feet at 49% of the panel,
      and the clip covers the panel however the host resizes */
-  var hp=0.40+qn('vo',0), HORIZON=0.57, SC=1.3953;
+  var hp=0.40+qn('vo',0), HORIZON=0.63, SC=1.25;
   var dh=SC*100, top=(hp-HORIZON*SC)*100;
   v.style.height=dh.toFixed(1)+'%';
   v.style.width='auto';
@@ -1662,7 +1663,7 @@ function layoutPlate(){
   if(qn('still',0)!==1){ try{ var pr=v.play(); if(pr&&pr.catch) pr.catch(function(){}); }catch(e){} }
 }
 function setView(v){
-  st.view=(v==='meet')?v:'all';
+  st.view=(v==='meet'||v==='balcony')?v:'all';
   if(st.ready){ fitCamera(true); layoutPlate(); }
 }
 function resize(){
@@ -1782,7 +1783,7 @@ function mountNow(host,castData){
     st.hidden=document.hidden; if(!st.hidden) st.last=0;
   });
 
-  var mv=/[?&]view=(all|meet)/.exec(location.search||'');
+  var mv=/[?&]view=(all|meet|balcony)/.exec(location.search||'');
   if(mv){ st.view=mv[1]; fitCamera(); }
   layoutPlate();
   st.last=0; st.frames=0; st.acc=0;
