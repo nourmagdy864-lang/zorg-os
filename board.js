@@ -21,24 +21,18 @@ function injectCSS(){
   if(document.getElementById('boardCss')) return;
   const css = `
 #boardWall{
-  position:absolute;z-index:5;left:34%;top:12.5%;width:37%;max-width:158px;
-  display:flex;flex-direction:column;gap:3px;align-items:stretch;
-  padding:7px 8px 6px;border-radius:8px;text-align:start;
-  background:linear-gradient(168deg,rgba(24,27,31,.94),rgba(13,15,18,.96));
-  border:1px solid rgba(232,164,95,.34);
-  box-shadow:0 10px 26px -14px rgba(0,0,0,.9),0 0 0 1px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.07);
-  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-  cursor:pointer;transition:border-color .3s var(--ease),transform .3s var(--ease);
+  display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;
+  padding:4px 9px;border-radius:999px;text-align:start;
+  background:rgba(232,164,95,.09);border:1px solid rgba(232,164,95,.30);
+  color:#F2C08A;cursor:pointer;transition:border-color .25s var(--ease),background .25s var(--ease);
 }
-#boardWall:hover,#boardWall:focus-visible{border-color:rgba(232,164,95,.62);transform:translateY(-1px);outline:none}
-#boardWall .bw-top{display:flex;align-items:center;gap:5px;font-size:9.5px;letter-spacing:.02em;color:#F2C08A;font-weight:500}
+#boardWall:hover,#boardWall:focus-visible{border-color:rgba(232,164,95,.62);background:rgba(232,164,95,.15);outline:none}
+#boardWall .bw-top{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;letter-spacing:.02em;font-weight:500}
 #boardWall .bw-dot{width:4px;height:4px;border-radius:50%;background:#8CC6A2;box-shadow:0 0 0 0 rgba(140,198,162,.55);animation:pulse 2.6s infinite;flex:0 0 auto}
-#boardWall .bw-line{font-size:11px;font-weight:500;color:#DED8CC;margin-top:2px;line-height:1.4}
+#boardWall .bw-line{font-size:10px;font-weight:500;color:#E6DFD2;white-space:nowrap}
 #boardWall .bw-line b{font-weight:600}
 #boardWall .bw-sep{font-style:normal;color:#4F4B45;margin:0 3px}
-#boardWall .bw-time{font-size:8.5px;color:#8B857A;letter-spacing:.01em}
-#boardWall .bw-open{font-size:8.5px;color:rgba(232,164,95,.9);display:flex;align-items:center;gap:3px}
-#boardWall .bw-open svg{width:8px;height:8px}
+#boardWall .bw-time,#boardWall .bw-open{display:none}
 
 #boardOv{position:fixed;inset:0;z-index:60;display:none}
 #boardOv.on{display:block}
@@ -113,8 +107,8 @@ function injectCSS(){
 
 /* ---------- wall screen ---------- */
 function buildWall(){
-  const room = document.getElementById('room');
-  if(!room || document.getElementById('boardWall')) return;
+  const head = document.querySelector('.feed-head');
+  if(!head || document.getElementById('boardWall')) return;
   wall = document.createElement('button');
   wall.id = 'boardWall'; wall.type = 'button';
   wall.setAttribute('aria-label','لوحة الفريق — مين شغّال على إيه');
@@ -122,7 +116,7 @@ function buildWall(){
                    '<span class="bw-line" id="bwLine">بتحمّل…</span>' +
                    '<span class="bw-time" id="bwTime"></span>' +
                    '<span class="bw-open">افتح اللوحة<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 6l-6 6 6 6"/></svg></span>';
-  room.appendChild(wall);
+  head.appendChild(wall);
   wall.addEventListener('click', open);
 }
 

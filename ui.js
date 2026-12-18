@@ -62,7 +62,7 @@ function boot(){
   Scene.mount(F.room,CAST);
   syncScene();
   const sub=document.getElementById('brandSub');
-  if(sub) sub.textContent='مكتب افتراضي · '+AR(CAST.length)+' موظف · غرفتين';
+  if(sub) sub.textContent='مكتب افتراضي · '+AR(CAST.length)+' موظف';
   buildRoomSwitch();
   F.room.addEventListener('pick',e=>openSheet(e.detail));
   $('#sClose').addEventListener('click',closeSheet);
@@ -100,14 +100,14 @@ function setupBanner(){
 
 function buildRoomSwitch(){
   const wrap=el('div','rooms');
-  wrap.innerHTML='<button class="rbtn on" data-room="a">الاستوديو <i>٥</i></button>'+
-    '<button class="rbtn" data-room="b">المحتوى <i>٦</i></button>';
+  wrap.innerHTML='<button class="rbtn on" data-view="all">المكتب</button>'+
+    '<button class="rbtn" data-view="meet">قاعة الاجتماعات</button>';
   const room=document.getElementById('room');
   room.appendChild(wrap);
   wrap.querySelectorAll('.rbtn').forEach(b=>b.addEventListener('click',()=>{
-    const r=b.dataset.room;
+    const v=b.dataset.view;
     wrap.querySelectorAll('.rbtn').forEach(x=>x.classList.toggle('on',x===b));
-    Scene.setRoom(r); syncScene();
+    Scene.setView(v);
   }));
 }
 function syncScene(){

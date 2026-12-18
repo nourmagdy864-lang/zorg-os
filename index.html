@@ -30,13 +30,14 @@
   </header>
 
   <main class="room-wrap">
-    <div class="room" id="room">
+    <div class="room room3d" id="room">
+      
+      <div class="seatint" aria-hidden="true"></div>
       <div class="room-inner" id="roomInner"></div>
       <div class="room-hud">
         <span class="live-dot"></span>
         <span id="hudText">المكتب شغال</span>
       </div>
-      <div class="hint" id="hint">دوس على أي حد في الفريق</div>
     </div>
 
   </main>
@@ -91,8 +92,9 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
+<script type="importmap">{"imports":{"three":"./three.module.min.js","three/addons/":"./addons/"}}</script>
 <script src="scene.js"></script>
-<script src="scene2.js"></script>
+<script src="office3d.js"></script>
 <script src="app.js"></script>
 <script src="ui.js"></script>
 <script src="board.js"></script>

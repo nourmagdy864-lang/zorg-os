@@ -1,35 +1,64 @@
-# ZORG OS rebuild — handover
+# HANDOVER — ZORG OS office, 3D rebuild
 
-Written by the dashboard/office task agent before expiry (expires 2026-12-18 22:19 EET).
+The office scene is a real three.js scene now (WebGL), not a picture. The rest of the
+app (board, gate, tour, netlify config) is untouched.
 
-## What this folder is
-A complete working copy of the ZORG OS site with the rebuild work in progress. It runs as a static site: serve the folder and open `/` (office), `/gate.html` (the password screen), `/board/team.json` (the board data).
-Cloned from https://github.com/nourmagdy864-lang/zorg-os at commit 1e22366, then modified here.
+## What is where
 
-## Done and tested (local renders only, nothing deployed)
-1. **Team board inside the office** — `board.js` (new), `board/team.json` (new), one line added to `index.html`.
-   - A live screen on the office wall: "لوحة الفريق" + the real team state in words ("١ مستني منك") + last refresh time.
-   - Tapping it opens a full board sheet: two offices, per person status pill, current job, "محتاج منك" when blocked on Nour, last output, last activity; plus the studio strip. Arabic RTL, office palette, works at 320/390/1280.
-   - Data comes from `board/team.json`; `#board` in the URL opens the board directly.
-   - The JSON is produced by `/downloads/gen_office.py` from the same data as the standalone dashboard page (file-01MA2TKY8R6D2GF6EAPRYGGD6E).
-2. **Gate** — `gate.html` (new), `netlify/functions/auth.js`, `netlify/functions/board.js`, `netlify.toml`.
-   - Visual: dark card, ZORG mark, one line, one password field, no strength meter. Wrong password: dots thrown out of the box, shake, red underline, "كلمة السر غلط". Right: green underline, "صح", tick, office opens behind it.
-   - Security: password compared server-side against a SHA-256 hash in `GATE_PASSWORD_HASH` (constant-time), success sets an HttpOnly/SameSite=Lax/Secure cookie signed with `GATE_SECRET`; `board.js` function serves the team data only with a valid cookie. Nothing about the password is in the page.
-   - Needs: a host that runs functions (Netlify free tier planned). Not deployed.
-3. **Figures, first pass only** — `scene.js`, `scene2.js`, `styles.css`.
-   - Heads scaled to 0.76 with a longer neck, torso path re-cut (wider shoulders, slimmer waist), arms re-anchored to the keyboard, chair backs behind each seat, camera pulled in (`viewBox="46 72 300 350"`), per-person lean/scale variation, idle motion (head bob, typing arms, breathing).
-   - Verdict: better, still reads as illustration at full zoom. This is the stage that must be finished before anything ships.
+- `office3d.js` — the whole 3D scene, one plain IIFE script. Loaded as a normal
+  `<script>` (not a module); it imports three.js itself with a dynamic
+  `import('./three.module.min.js')` and exposes `window.Scene` / `window.Scene3D`.
+- `three.module.min.js` — three.js r170, sits next to `index.html` so it loads offline.
+- `addons/` — the three.js post-processing modules (EffectComposer, RenderPass, UnrealBloomPass,
+  OutputPass and their shaders). `index.html` carries an import map so `three` resolves to the
+  local file; if the addons fail to load the scene still renders, just without bloom.
+- `scene.js` — the SVG fallback. `office3d.js` mounts into the same host element; if WebGL
+  is unavailable it falls back to `scene.js`, so the page still works on old devices.
+- `index.html` — the room host div carries `class="room3d"`; script order is
+  `scene.js`, `office3d.js`, `app.js`, `ui.js`, `board.js`.
+- `styles.css` — the 3D block is appended at the end (`.room3d`, `.scene3d-ui`,
+  `.station`, `.scene3d-vig`, `.scene3d-grain`).
+- `3d/` — the old reference scene, kept only for reference. Not loaded.
 
-## Not started
-- Per-desk monitor view (click a desk → that person's screen: current job, progress, last output).
-- Meeting room. Balcony over the sea with Stanley Bridge.
+## The room
 
-## How to work on it
-- Render checks: `python3 -m http.server 8123` in this folder, then headless Chrome:
-  `google-chrome-stable --headless=new --no-sandbox --disable-gpu --hide-scrollbars --window-size=390,844 --force-device-scale-factor=3 --virtual-time-budget=4000 --screenshot=/tmp/shot.png http://localhost:8123/`
-  Note: headless virtual time freezes CSS transitions mid-way; add `?notrans#wrong` to gate.html to disable transitions when checking animated states.
-- The board data: keep `board/team.json` in the shape produced by `/downloads/gen_office.py` (dateLabel, updatedAt, updatedISO, offices[{id,name,sub,members[{name,team,status,job,output,needs?,lastActive}]}], studio[{name,line,lastActive}]).
-- Never put an email, phone number, password, credential link, client name or client data in the page or the JSON.
+One floor plate, 6.0 m x 10.2 m, walls 2.86 m, no ceiling (the camera looks down into it).
 
-## Deployment (blocked for this agent)
-This agent had no write access to the repo (GitHub integration is read-only; the vault entry is a token, not an account password) and the Netlify credential in the vault is dead. Plan agreed with main: the GitHub source-hosting agent commits these files, and the office ships on the github.io URL without the gate; the gate goes up later when a host with functions is available.
+- z -7.0 … -5.0 — balcony over the bay: deck, glass rail with timber cap, two loungers,
+  low table, two palms, string lights along the far rail.
+- z -5.0 … -2.4 — meeting room across the full width: glass partitions, long table with
+  eight chairs, three pendant lamps, papers, glass wall to the balcony.
+- z -2.4 … +3.6 — four desk rows in three columns (11 stations), each with a monitor that
+  tilts back toward the camera so the screen is readable from above, a keyboard, a mug,
+  a chair and a person.
+- +z end — coffee bar on the right wall (espresso machine, grinder, cups, shelf, two
+  stools, warm under-counter strip) and a lounge corner on the left (sofa, coffee table,
+  floor lamp, rug, plant).
+- Outside: a navy bay with a wave texture, a dusk sky, and a low far shore of warm lights.
+
+## Camera
+
+`solveCam()` fits a bounding box for the current view and places the camera on a fixed
+direction vector; the default view is a steep look-down (elevation about 65 deg) biased so
+the near floor edge sits on the bottom edge of the panel. Three views:
+
+- `all` (default) — the whole floor.
+- `meet` — a hand-set camera over the meeting room.
+- `balcony` — a fitted camera looking out over the deck to the bay.
+
+URL overrides for tuning, all optional:
+`?cx=&cy=&cz=` (default view direction), `?mx=&my=&mz=&ml=&mz2=` (meeting room camera
+position/target), `?bx=&by=&bz=` (balcony direction), `?z=` (default-view fill factor),
+`?view=all|meet|balcony`, `?debug=1`.
+
+## Known gaps
+
+- Verified in headless Chrome with SwiftShader only; not yet seen on a real phone GPU.
+  The scene is about 280 draw calls and one shadow map, which should be fine, but check
+  frame rate on a mid-range Android.
+- The bay is a painted backdrop (texture planes) fading into fog, not water simulation.
+- Bloom is one pass at screen resolution; on a very weak phone it is the first thing to drop.
+- The people are silhouettes on purpose: no faces, so nobody reads as a cartoon at this camera.
+- Screen textures are drawn on canvas; the text on them is decorative, not real content.
+- The desk rows are dense; at 360 px the far row is small. That is the trade for showing
+  the whole floor.
