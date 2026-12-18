@@ -11,24 +11,24 @@ var T = null;
 var STEAM = [], CURSORS = [], STEAM_MAT = null;
 
 /* ---------------------------------------------------------------- layout */
-var R = { x0:-3.0, x1:3.0, z0:-5.0, z1:5.2, h:2.86 };     /* interior shell */
+var R = { x0:-3.0, x1:3.0, z0:-5.0, z1:6.4, h:2.86 };     /* interior shell */
 var BAL = { z0:-8.8, z1:-5.0 };                           /* balcony deck */
 var MR = { x0:-3.0, x1:3.0, z0:-5.0, z1:-2.4 };           /* meeting room, across the back */
 
 /* desk frame: sitter at local -z facing +z, monitor at local +z facing the sitter.
    every desk group is turned PI so the sitter faces -z (the sea) and the screens face the camera. */
 var DESKS = [
-  {id:'pm',     x:-1.85, z:-1.90, kind:'dash', ms: 1, dual:false, prop:'lamp',  yaw: 0.03},
-  {id:'ui',     x: 0.00, z:-1.90, kind:'ui',   ms:-1, dual:true,  prop:'tab',   yaw:-0.04},
-  {id:'copy',   x: 1.85, z:-1.90, kind:'doc',  ms: 1, dual:false, prop:'mug',   yaw: 0.02},
-  {id:'dev',    x:-1.85, z:-0.25, kind:'code', ms:-1, dual:true,  prop:'kb2',   yaw:-0.02},
-  {id:'mkt',    x: 0.00, z:-0.25, kind:'dash', ms: 1, dual:false, prop:'papers',yaw: 0.05},
-  {id:'social', x: 1.85, z:-0.25, kind:'chat', ms:-1, dual:false, prop:'plant', yaw:-0.03},
-  {id:'replies',x:-1.85, z: 1.40, kind:'chat', ms: 1, dual:false, prop:'mug',   yaw: 0.04},
-  {id:'images', x: 0.00, z: 1.40, kind:'grid', ms:-1, dual:true,  prop:'tab',   yaw:-0.05},
-  {id:'video',  x: 1.85, z: 1.40, kind:'vid',  ms: 1, dual:true,  prop:'kb2',   yaw: 0.03},
-  {id:'auto',   x:-0.80, z: 3.05, kind:'code', ms: 1, dual:false, prop:'papers',yaw: 0.02},
-  {id:'web',    x: 0.95, z: 3.05, kind:'ui',   ms:-1, dual:false, prop:'plant', yaw:-0.02}
+  {id:'pm',     x:-2.10, z:-1.50, kind:'dash', ms: 1, dual:false, prop:'lamp',  yaw: 0.03},
+  {id:'ui',     x: 0.00, z:-1.50, kind:'ui',   ms:-1, dual:true,  prop:'tab',   yaw:-0.04},
+  {id:'copy',   x: 2.10, z:-1.50, kind:'doc',  ms: 1, dual:false, prop:'mug',   yaw: 0.02},
+  {id:'dev',    x:-2.10, z:0.35, kind:'code', ms:-1, dual:true,  prop:'kb2',   yaw:-0.02},
+  {id:'mkt',    x: 0.00, z:0.35, kind:'dash', ms: 1, dual:false, prop:'papers',yaw: 0.05},
+  {id:'social', x: 2.10, z:0.35, kind:'chat', ms:-1, dual:false, prop:'plant', yaw:-0.03},
+  {id:'replies',x:-2.10, z: 2.20, kind:'chat', ms: 1, dual:false, prop:'mug',   yaw: 0.04},
+  {id:'images', x: 0.00, z: 2.20, kind:'grid', ms:-1, dual:true,  prop:'tab',   yaw:-0.05},
+  {id:'video',  x: 2.10, z: 2.20, kind:'vid',  ms: 1, dual:true,  prop:'kb2',   yaw: 0.03},
+  {id:'auto',   x:0.60, z: 4.05, kind:'code', ms: 1, dual:false, prop:'papers',yaw: 0.02},
+  {id:'web',    x: 1.50, z: 4.05, kind:'ui',   ms:-1, dual:false, prop:'plant', yaw:-0.02}
 ];
 var ORDER = DESKS.map(function(d){ return d.id; });
 
@@ -1418,10 +1418,11 @@ function buildFloor(){
   g.add(buildBalcony());
   g.add(buildSea());
   g.add(buildMeetingRoom());
-  g.add(buildLounge());
-  g.add(buildCounter());
-  g.add(buildCredenza());
-  g.add(plant(2.62,4.75,0.8));
+  /* the room is 1.2 m deeper than the overhead layout needed: the lounge, counter and credenza sit at the far end, so the desks leave real aisles */
+  var lg=buildLounge(), cg=buildCounter(), cr=buildCredenza();
+  lg.position.z=1.2; cg.position.z=1.2; cr.position.z=1.2;
+  g.add(lg); g.add(cg); g.add(cr);
+  g.add(plant(2.62,5.95,0.8));
   g.add(plant(-2.60,-2.10,0.6));
   g.add(plant(2.60,-2.10,0.6));
 
@@ -1447,11 +1448,11 @@ function buildFloor(){
     var beamM=new T.MeshBasicMaterial({color:new T.Color('#0d0f12')});
     var lampM=new T.MeshBasicMaterial({color:new T.Color('#ffe2b8')});
     var cz0, bz;
-    for(bz=-2.2;bz<=5.0;bz+=1.65){
+    for(bz=-2.2;bz<=6.3;bz+=1.65){
       var bm=boxMesh(cw,0.16,0.14,beamM); bm.position.set(ccx,R.h-0.08,bz); bm.userData.walkOnly=true; bm.visible=false; g.add(bm);
     }
     [-1.85,0,1.85].forEach(function(lx){
-      for(bz=-1.4;bz<=4.4;bz+=1.65){
+      for(bz=-1.4;bz<=5.8;bz+=1.65){
         var lm=boxMesh(0.12,0.035,1.15,lampM); lm.position.set(lx,R.h-0.035,bz); lm.userData.walkOnly=true; lm.visible=false; g.add(lm);
         var gl=new T.Mesh(new T.PlaneGeometry(0.9,1.9),glowMat('#ffb870',0.16)); gl.rotation.x=Math.PI/2;
         gl.position.set(lx,R.h-0.06,bz); gl.userData.walkOnly=true; gl.visible=false; g.add(gl);
@@ -1514,7 +1515,7 @@ function qn(k,dv){ var v=Q?Q.get(k):null; var n=v==null?NaN:parseFloat(v); retur
 function camSpec(){
   var dir=new T.Vector3(qn('cx',0.030),qn('cy',1.05),qn('cz',0.38));
   var spec={dir:dir,target:new T.Vector3(0,0.60,-1.10),bias:'bottom',zoom:qn('z',1.14),
-            bmin:new T.Vector3(-3.14,0.0,-7.06),bmax:new T.Vector3(3.14,2.60,5.28)};
+            bmin:new T.Vector3(-3.14,0.0,-7.06),bmax:new T.Vector3(3.14,2.60,6.48)};
   if(st.view==='meet'){
     /* a clean cutaway from above: steep enough that no mullion crosses the subject */
     spec.dir.set(qn('mx',0.02),qn('my',0.97),qn('mz',0.24));
@@ -1602,7 +1603,7 @@ function fitCamera(animate){
 
 /* ---------------------------------------------------------------- walk mode (eye level) */
 window.__walkPause=function(p){ if(p){ WALK.k.f=WALK.k.b=WALK.k.l=WALK.k.r=0; } if(WALK.ui) WALK.ui[0].style.pointerEvents=p?'none':''; };
-var WALK={ x:0.08, z:4.85, yaw:0, pitch:-0.04, eye:1.62, rad:0.15, fov:72,
+var WALK={ x:-0.60, z:5.5, yaw:0, pitch:-0.04, eye:1.62, rad:0.13, fov:72,
            k:{f:0,b:0,l:0,r:0}, active:false, rects:null, ui:null, look:null, sel:null };
 function walkRects(){
   var r=[];
@@ -1610,13 +1611,13 @@ function walkRects(){
     r.push([d.x-0.70,d.x+0.70,d.z-0.38,d.z+0.34]);          /* desk + monitors */
     r.push([d.x-0.36,d.x+0.36,d.z+0.30,d.z+0.98]);          /* chair + sitter */
   });
-  r.push([2.30,3.1,2.00,4.30]);                              /* coffee counter */
-  r.push([-3.1,-2.50,3.45,5.3]);                             /* credenza */
-  r.push([-3.1,-1.15,2.95,3.75]);                            /* sofa */
-  r.push([-2.55,-1.55,4.05,4.85]);                           /* coffee table */
-  r.push([-2.95,-2.50,4.55,5.05]);                           /* floor lamp */
+  r.push([2.30,3.1,3.20,5.50]);                              /* coffee counter */
+  r.push([-3.1,-2.50,4.65,6.5]);                             /* credenza */
+  r.push([-3.1,-1.15,4.15,4.95]);                            /* sofa */
+  r.push([-2.55,-1.55,5.25,6.05]);                           /* coffee table */
+  r.push([-2.95,-2.50,5.75,6.25]);                           /* floor lamp */
   r.push([-1.95,1.45,-4.40,-3.00]);                          /* meeting table + chairs */
-  r.push([2.38,2.86,4.50,5.0]); r.push([-3.0,-2.55,-2.35,-1.85]); r.push([2.55,3.0,-2.35,-1.85]);
+  r.push([2.38,2.86,5.7,6.2]); r.push([-3.0,-2.55,-2.35,-1.85]); r.push([2.55,3.0,-2.35,-1.85]);
   return r;
 }
 function walkBlocked(x,z){
@@ -1625,10 +1626,9 @@ function walkBlocked(x,z){
   var zmin=inDoor?-4.80:-2.25;
   if(z<zmin) return true;
   if(z<-2.25&&z>-2.55&&!inDoor) return true;
-  if(x<R.x0+0.30||x>R.x1-0.30) return true;
+  if(x<R.x0+0.16||x>R.x1-0.16) return true;
   if(z>R.z1-0.30) return true;
-  if(z<-2.25&&(x<R.x0+0.35||x>R.x1-0.35)) return true;
-  for(i=0;i<WALK.rects.length;i++){
+    for(i=0;i<WALK.rects.length;i++){
     q=WALK.rects[i];
     if(x>q[0]-rad&&x<q[1]+rad&&z>q[2]-rad&&z<q[3]+rad) return true;
   }
@@ -1637,7 +1637,7 @@ function walkBlocked(x,z){
 function walkStep(dt){
   var k=WALK.k, f=(k.f?1:0)-(k.b?1:0), sd=(k.r?1:0)-(k.l?1:0);
   if(!f&&!sd) return;
-  var sp=1.25*dt, sy=Math.sin(WALK.yaw), cy=Math.cos(WALK.yaw);
+  var sp=1.25*dt*qn('wspd',1), sy=Math.sin(WALK.yaw), cy=Math.cos(WALK.yaw);
   var dx=(-sy*f+cy*sd)*sp, dz=(-cy*f-sy*sd)*sp;
   var nx=WALK.x+dx, nz=WALK.z+dz;
   if(!walkBlocked(nx,WALK.z)) WALK.x=nx;
@@ -2098,6 +2098,8 @@ if(/(\?|&)debug=1/.test(location.search||'')){
 }
 
 var Scene3D={
+  walkState:function(){ return {x:WALK.x,z:WALK.z,yaw:WALK.yaw,pitch:WALK.pitch,active:WALK.active}; },
+  walkSet:function(o){ if(o.yaw!=null) WALK.yaw=o.yaw; },
   mount:function(host,cast){
     Q=(function(){ try{ return new URLSearchParams(location.search||''); }catch(e){ return null; } })();
     st.pending={host:host,cast:cast}; boot();
