@@ -1742,14 +1742,22 @@ function buildSeaView(){
     .replace('#include <map_fragment>',`
       vec2 q=vMapUv;
       float vv=1.0-q.y;
-      float wet=smoothstep(0.556,0.575,vv)*(1.0-smoothstep(0.80,0.95,vv));
+      /* the band ramps in slowly below the painted bridge, so the silhouette and its lights
+         stay still while the water in front of them moves */
+      float wet=smoothstep(0.558,0.632,vv)*(1.0-smoothstep(0.80,0.95,vv));
       vec2 q2=q;
-      q2.x+=wet*sin(q.x*900.0+uT*1.4+vv*70.0)*0.0009;
-      q2.y+=wet*sin(q.x*520.0-uT*1.1)*0.0011;
+      /* a slow swell under a fine ripple, so the water reads as moving at 390 wide, not just
+         as a still photograph with a shimmer on it */
+      q2.x+=wet*(sin(q.x*900.0+uT*1.4+vv*70.0)*0.0011+sin(q.x*230.0-uT*0.55+vv*30.0)*0.0013);
+      q2.y+=wet*(sin(q.x*520.0-uT*1.1)*0.0013+sin(q.x*150.0+uT*0.42+vv*40.0)*0.0012);
       vec4 sampledDiffuseColor=texture2D(map,q2);
       float lum=dot(sampledDiffuseColor.rgb,vec3(0.3,0.5,0.2));
-      float gl=pow(max(0.0,sin(q.x*760.0+uT*2.1)*sin(vv*300.0-uT*1.6+q.x*180.0)),12.0);
-      sampledDiffuseColor.rgb+=wet*gl*smoothstep(0.04,0.26,lum)*vec3(1.0,0.72,0.38)*0.50;
+      float gl=pow(max(0.0,sin(q.x*760.0+uT*2.4)*sin(vv*300.0-uT*1.9+q.x*180.0)),10.0);
+      float gl2=pow(max(0.0,sin(q.x*330.0-uT*1.6+vv*120.0)),16.0);
+      /* the sparkle belongs on open water only: on the painted bridge it read as its lights
+         flickering */
+      float wetg=smoothstep(0.60,0.665,vv)*(1.0-smoothstep(0.80,0.95,vv));
+      sampledDiffuseColor.rgb+=wetg*(gl*0.95+gl2*0.45)*smoothstep(0.02,0.19,lum)*vec3(1.0,0.76,0.44);
       diffuseColor*=sampledDiffuseColor;`);
   };
   var cyl=new T.Mesh(geom,mt); cyl.position.y=yTop-H/2; cyl.renderOrder=-2; g.add(cyl);
