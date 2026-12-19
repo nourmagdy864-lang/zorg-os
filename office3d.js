@@ -1653,16 +1653,18 @@ function buildSeaView(){
     .replace('#include <map_fragment>',`
       vec2 q=vMapUv;
       float vv=1.0-q.y;
-      vec3 c0=texture2D(map,q).rgb;
-      float wet=smoothstep(0.025,0.10,(c0.g+c0.b)*0.5-c0.r)*smoothstep(0.62,0.66,vv)*(1.0-smoothstep(0.765,0.80,vv));
-      float w1=sin(q.x*1500.0+uT*1.7+vv*90.0), w2=sin(q.x*640.0-uT*1.1+vv*210.0);
+      /* the sunset grade turns the sea warm, so the old blueness test froze it:
+         take the water band by height instead, and keep the motion low-frequency
+         so nothing corrugates */
+      float wet=smoothstep(0.700,0.716,vv)*(1.0-smoothstep(0.762,0.778,vv));
       vec2 q2=q;
-      q2.x+=wet*(w1*0.0024+w2*0.0016);
-      q2.y+=wet*sin(q.x*420.0+uT*1.3)*0.0020;
+      q2.x+=wet*(sin(q.x*220.0+uT*1.1)*0.0022+sin(q.x*95.0-uT*0.8+vv*60.0)*0.0015);
+      q2.y+=wet*sin(q.x*140.0+uT*1.4)*0.0012;
       vec4 sampledDiffuseColor=texture2D(map,q2);
       float lum=dot(sampledDiffuseColor.rgb,vec3(0.3,0.5,0.2));
-      float gl=pow(max(0.0,sin(q.x*900.0+uT*2.3)*sin(vv*420.0-uT*1.7+q.x*260.0)),10.0);
-      sampledDiffuseColor.rgb+=wet*gl*smoothstep(0.08,0.3,lum)*vec3(1.0,0.80,0.58)*0.5;
+      float gl=pow(max(0.0,sin(q.x*420.0+uT*1.9)*sin(vv*160.0-uT*1.5+q.x*90.0)),6.0);
+      sampledDiffuseColor.rgb+=wet*gl*smoothstep(0.10,0.34,lum)*vec3(1.0,0.80,0.58)*0.55;
+      sampledDiffuseColor.rgb*=1.0+wet*(0.10*sin(q.x*60.0+uT*0.9+vv*30.0)+0.07*sin(q.x*23.0-uT*0.6));
       float ef=smoothstep(0.0,0.065,vMapUv.x)*(1.0-smoothstep(0.935,1.0,vMapUv.x));
       sampledDiffuseColor.a*=ef;
       diffuseColor*=sampledDiffuseColor;`);
