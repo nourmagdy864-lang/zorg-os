@@ -1670,7 +1670,7 @@ function buildSeaView(){
       diffuseColor*=sampledDiffuseColor;`);
   };
   var cyl=new T.Mesh(geom,mt); cyl.position.y=yTop-H/2; cyl.renderOrder=-2; g.add(cyl);
-  new T.TextureLoader().load('./media/seaview.jpg?v=cca2dccc21',function(t){
+  new T.TextureLoader().load('./media/seaview.jpg?v=504144f1db',function(t){
     t.colorSpace=T.SRGBColorSpace; t.wrapS=T.RepeatWrapping; t.repeat.x=-1; t.offset.x=1; t.anisotropy=4;
     mt.map=t; mt.needsUpdate=true;
   });
