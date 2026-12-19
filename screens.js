@@ -9,22 +9,30 @@ function noise(n){ var s=Math.sin(n*127.1)*43758.5453; return s-Math.floor(s); }
 
 /* our own shipped work, as a looping frame sequence: the meeting-room screen.
    a canvas sequence rather than a video texture, so it cannot fail to autoplay on mobile. */
-var WORK={img:null,cols:6,rows:7};
-(function(){ var im=new Image(); im.onload=function(){WORK.img=im;}; im.src='./media/work/reel.jpg'; })();
+var REEL={files:['./media/work/f1.jpg','./media/work/f2.jpg','./media/work/f3.jpg','./media/work/f4.jpg',
+                './media/work/f5.jpg','./media/work/f6.jpg','./media/work/f9.jpg','./media/work/f8.jpg'],imgs:[]};
+(function(){ for(var i=0;i<REEL.files.length;i++){ (function(i){
+  var im=new Image(); im.onload=function(){REEL.imgs[i]=im;}; im.src=REEL.files[i]; })(i); } })();
 
 /* every window is designed on a 320x200 grid and scaled */
 function draw(x,w,h,kind,t,seed){
   if(kind==='work'){
+    /* the showreel: every piece of our work in turn, not one site scrolling forever */
     x.save(); x.setTransform(1,0,0,1,0,0);
     x.fillStyle='#0a0e14'; x.fillRect(0,0,w,h);
-    var im=WORK.img;
-    if(im&&im.width){
-      var cw=im.width/WORK.cols, chh=im.height/WORK.rows;
-      var n=WORK.cols*WORK.rows, i=Math.floor(t*10)%n;
-      var sx=(i%WORK.cols)*cw, sy=Math.floor(i/WORK.cols)*chh;
-      var sc=Math.max(w/cw,h/chh), dw=cw*sc, dh=chh*sc;
-      x.drawImage(im,sx,sy,cw,chh,(w-dw)/2,(h-dh)/2,dw,dh);
+    var n=REEL.files.length, HOLD=3.4, FADE=0.9, cyc=HOLD+FADE;
+    var idx=Math.floor(t/cyc)%n, ph=t%cyc;
+    function put(im,al,zoom){
+      if(!im||!im.width) return;
+      var sc=Math.max(w/im.width,h/im.height)*zoom, dw=im.width*sc, dh=im.height*sc;
+      x.globalAlpha=al;
+      x.drawImage(im,(w-dw)/2,(h-dh)/2,dw,dh);
+      x.globalAlpha=1;
     }
+    put(REEL.imgs[idx],1,1+0.05*(ph/cyc));
+    if(ph>HOLD) put(REEL.imgs[(idx+1)%n],(ph-HOLD)/FADE,1);
+    /* a white page on an unlit screen glares: hold the whole reel under a scrim */
+    x.fillStyle='rgba(8,10,14,0.22)'; x.fillRect(0,0,w,h);
     x.restore(); return;
   }
   x.save();

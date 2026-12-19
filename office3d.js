@@ -342,6 +342,42 @@ function wordmarkTex(){
     x.fillRect(196,236,300,3);
   });
 }
+
+function posterTex(){
+  /* a poster of our own work, drawn in code so it cannot arrive blank on the wall */
+  var cv=document.createElement('canvas'); cv.width=1900; cv.height=1100;
+  var x=cv.getContext('2d');
+  var shots=[['f1.jpg','Bariq Dental'],['f3.jpg','Nar Smouha'],['f6.jpg','Smile Care'],['f9.jpg','ZORG Site']];
+  var urls=['bariq-dental-demo.surge.sh','nar-smouha.surge.sh','smile-care-demo-eg.surge.sh','nourmagdy864-lang.github.io/zorg-site'];
+  var imgs=[];
+  function draw(){
+    var bg=x.createLinearGradient(0,0,1900,1100);
+    bg.addColorStop(0,'#12161b'); bg.addColorStop(0.55,'#1b1a18'); bg.addColorStop(1,'#2a1c14');
+    x.fillStyle=bg; x.fillRect(0,0,1900,1100);
+    x.fillStyle='#f5a45c'; x.fillRect(0,0,1900,16);
+    x.fillStyle='#ffffff'; x.font='bold 150px Arial,Helvetica,sans-serif'; x.fillText('ZORG',90,220);
+    x.fillStyle='#f5a45c'; x.font='bold 74px Arial,Helvetica,sans-serif'; x.fillText('OS',612,220);
+    x.fillStyle='rgba(255,255,255,0.86)'; x.font='600 62px Arial,Helvetica,sans-serif'; x.fillText('SITES WE BUILT',92,320);
+    x.fillStyle='rgba(255,255,255,0.16)'; x.fillRect(92,356,1716,3);
+    for(var i=0;i<4;i++){
+      var bx0=92+i*430, by0=400;
+      x.fillStyle='rgba(255,255,255,0.07)'; x.fillRect(bx0-10,by0-10,390,300);
+      if(imgs[i]&&imgs[i].complete&&imgs[i].naturalWidth){ x.drawImage(imgs[i],bx0,by0,370,240); }
+      else { x.fillStyle='#2b3138'; x.fillRect(bx0,by0,370,240); }
+      x.fillStyle='#ffffff'; x.font='600 40px Arial,Helvetica,sans-serif'; x.fillText(shots[i][1],bx0,by0+298);
+      x.fillStyle='rgba(245,164,92,0.95)'; x.font='400 26px Arial,Helvetica,sans-serif'; x.fillText(urls[i],bx0,by0+344);
+    }
+    x.fillStyle='rgba(255,255,255,0.45)'; x.font='400 30px Arial,Helvetica,sans-serif';
+    x.fillText('zorg-os  -  work in production',92,1060);
+    t.needsUpdate=true;
+  }
+  var t=new T.CanvasTexture(cv); t.colorSpace=T.SRGBColorSpace; t.anisotropy=4;
+  for(var i=0;i<4;i++){
+    (function(i){ var im=new Image(); im.onload=function(){ draw(); }; im.src='./media/work/'+shots[i][0]; imgs[i]=im; })(i);
+  }
+  draw();
+  return t;
+}
 function whiteboardTex(){
   return tex(512,300,function(x,w,h){
     x.fillStyle='#cfd3cd'; x.fillRect(0,0,w,h);
@@ -495,6 +531,7 @@ function initTex(){
   TX.bokeh=bokehTex(); TX.steam=steamTex();
   TX.sea.wrapS=TX.sea.wrapT=T.RepeatWrapping; TX.sea.repeat.set(5,2); TX.deck.repeat.set(4.2,2.2);
   TX.board=whiteboardTex();
+  TX.poster=posterTex();
   TX.mark=wordmarkTex();
   TX.posters=[posterTex(0),posterTex(1),posterTex(2),posterTex(3)];
   TX.screens={};
@@ -613,13 +650,16 @@ function buildShell(){
     new T.MeshStandardMaterial({map:TX.posters[3],roughness:0.85}));
   p3.position.set(R.x1-0.03,1.78,-1.60); p3.rotation.y=-Math.PI/2; g.add(p3);
 
-  /* whiteboard on the right wall */
+  /* a wide poster of our own work on the right wall */
   var wb=new T.Group();
-  var board=new T.Mesh(new T.PlaneGeometry(1.9,1.1),
-    new T.MeshStandardMaterial({map:TX.board,roughness:0.32,metalness:0.06}));
+  var wbmat=new T.MeshStandardMaterial({map:TX.poster,roughness:0.62,metalness:0.0,
+    emissiveMap:TX.poster,emissive:new T.Color('#ffffff'),emissiveIntensity:0.26});
+  var board=new T.Mesh(new T.PlaneGeometry(1.9,1.1),wbmat);
   board.rotation.y=-Math.PI/2; board.position.set(0,0,0); wb.add(board);
+  /* the backing board sits behind the poster, not in front of it: at -0.035 it covered the
+     poster completely and the blank board was all anyone could see */
   var frame=boxMesh(0.06,1.18,1.98,mat('#3d3f3e',0.7));
-  frame.position.set(-0.035,0,0); wb.add(frame);
+  frame.position.set(0.045,0,0); wb.add(frame);
   var tray=boxMesh(0.10,0.04,1.9,mat('#4a4c4b',0.8));
   tray.position.set(0.02,-0.60,0); wb.add(tray);
   wb.position.set(R.x1-0.08,1.62,0.90); g.add(wb);
@@ -641,16 +681,20 @@ function buildBalcony(){
   g.add(addBox(g,0.24,0.42,d,cx,0,R.z0,mat('#1d1a17',0.9)));
   /* railing: posts + glass + timber cap */
   var postM=mat('#15181a',0.55,0.4), capM=mat('#1f2429',0.72,0.28);
-  function rail(x0,z0,x1,z1){
+  function rail(x0,z0,x1,z1,fr){
     var len=Math.sqrt(Math.pow(x1-x0,2)+Math.pow(z1-z0,2));
+    var fr2=fr||null;
     var n=Math.max(1,Math.round(len/1.6));
-    for(var i=0;i<=n;i++){
-      var px=x0+(x1-x0)*i/n, pz=z0+(z1-z0)*i/n;
-      g.add(addBox(g,0.055,1.02,0.055,px,0.51,pz,postM));
+    for(var i=0;i<=(fr2?fr2.length-1:n);i++){
+      var t=fr2?fr2[i]:(i/n);
+      var px=x0+(x1-x0)*t, pz=z0+(z1-z0)*t;
+      g.add(addBox(g,0.034,1.02,0.034,px,0.51,pz,postM));
     }
+    /* the rail is posts and balusters only: a glass pane at this distance just tints half the
+       sea and leaves the other half clear, which reads as two different bodies of water */
     var gl=new T.Mesh(new T.PlaneGeometry(len,0.90),railGlassMat());
     gl.position.set((x0+x1)/2,0.50,(z0+z1)/2);
-    gl.rotation.y=Math.atan2(x1-x0,z1-z0)+Math.PI/2; gl.userData.glassPanel=true; g.add(gl);
+    gl.rotation.y=Math.atan2(x1-x0,z1-z0)+Math.PI/2; gl.userData.glassPanel=true; gl.visible=false; g.add(gl);
     /* thin dark balusters: the silhouette the balcony view needs under the top rail */
     var balG=new T.Group(); balG.userData.balusters=true; g.add(balG);
     var nb=Math.floor(len/0.115), bgeo=null;
@@ -666,7 +710,11 @@ function buildBalcony(){
     cap.position.set((x0+x1)/2,1.03,(z0+z1)/2);
     cap.rotation.y=Math.atan2(x1-x0,z1-z0)+Math.PI/2; g.add(cap);
   }
-  rail(R.x0,BAL.z0,R.x1,BAL.z0);
+  /* the deck has to read as timber from every yaw, not only from the end */
+  var dl=new T.PointLight('#ffd9b8',2.6,10,2.0); dl.position.set(cx,1.7,cz+0.6); g.add(dl);
+  var dl2=new T.PointLight('#ffcfa8',1.5,7,2.0); dl2.position.set(cx-1.4,1.1,BAL.z0+0.5); g.add(dl2);
+  /* the front rail keeps its posts off the centre line: one dead ahead cuts the sea in two */
+  rail(R.x0,BAL.z0,R.x1,BAL.z0,[0,0.315,0.685,1]);
   rail(R.x0,BAL.z0,R.x0,BAL.z1);
   rail(R.x1,BAL.z0,R.x1,BAL.z1);
 
@@ -1171,7 +1219,8 @@ function buildMeetingRoom(){
   g.add(pend);
 
   /* whiteboard on the meeting-room side of the left wall */
-  var wb=new T.Mesh(new T.PlaneGeometry(1.10,0.66),new T.MeshStandardMaterial({map:TX.board,roughness:0.35}));
+  var wb=new T.Mesh(new T.PlaneGeometry(1.30,0.76),new T.MeshStandardMaterial({map:TX.poster,roughness:0.5,
+    emissiveMap:TX.poster,emissive:new T.Color('#ffffff'),emissiveIntensity:0.24}));
   wb.position.set(MR.x1-0.05,1.62,cz+0.20); wb.rotation.y=-Math.PI/2; g.add(wb);
   /* our own shipped work, framed on the back wall: sites we built, a poster, the phone layouts */
   var wallZ=MR.z0+0.045;
@@ -1192,6 +1241,22 @@ function buildMeetingRoom(){
   piece('f3.jpg',0.58,0.84,0.05,1.70);
   piece('f4.jpg',0.38,0.68,0.86,1.72);
   piece('f5.jpg',0.38,0.68,1.34,1.72);
+
+  /* the glass that faces them carries different work, not the same pieces twice */
+  function pieceFace(file,w,h,x,y){
+    var grp=new T.Group(); grp.position.set(x,y,MR.z1-0.07); grp.rotation.y=Math.PI;
+    grp.add(boxMesh(w+0.075,h+0.075,0.04,mat('#111316',0.55,0.25)));
+    var m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({color:0xffffff,roughness:0.6}));
+    m.position.z=0.024; grp.add(m);
+    new T.TextureLoader().load('./media/work/'+file,function(t){
+      t.colorSpace=T.SRGBColorSpace; t.anisotropy=4;
+      m.material.map=t; m.material.emissiveMap=t; m.material.emissive=new T.Color('#ffffff');
+      m.material.emissiveIntensity=0.24; m.material.needsUpdate=true;
+    });
+    g.add(grp); return grp;
+  }
+  pieceFace('f6.jpg',0.92,0.575,-1.85,1.72);
+  pieceFace('f9.jpg',0.50,0.72,-0.72,1.72);
 
   return g;
 }
@@ -1463,7 +1528,7 @@ function buildFloor(){
     var ceil=new T.Mesh(new T.PlaneGeometry(cw,cd),new T.MeshBasicMaterial({color:new T.Color('#0b0d10'),side:T.DoubleSide}));
     ceil.rotation.x=Math.PI/2; ceil.position.set(ccx,R.h,ccz); ceil.userData.walkOnly=true; g.add(ceil);
     var fw=new T.Mesh(new T.PlaneGeometry(cw,R.h),new T.MeshStandardMaterial({color:new T.Color('#1f242e'),roughness:0.97,side:T.DoubleSide}));
-    fw.position.set(ccx,R.h/2,R.z1); fw.rotation.y=Math.PI; fw.userData.walkOnly=true; fw.visible=false; g.add(fw);
+    fw.position.set(ccx,R.h/2,R.z1); fw.rotation.y=Math.PI; fw.userData.walkOnly=true; fw.userData.keepHidden=true; fw.visible=false; g.add(fw);
     ceil.visible=false;
     /* a ceiling with structure: ceiling tiles, cross beams, warm linear lights */
     var ct=tex(512,512,function(x,w,h){
@@ -1684,14 +1749,35 @@ function buildSeaView(){
       vec4 sampledDiffuseColor=texture2D(map,q2);
       float lum=dot(sampledDiffuseColor.rgb,vec3(0.3,0.5,0.2));
       float gl=pow(max(0.0,sin(q.x*760.0+uT*2.1)*sin(vv*300.0-uT*1.6+q.x*180.0)),12.0);
-      sampledDiffuseColor.rgb+=wet*gl*smoothstep(0.06,0.28,lum)*vec3(1.0,0.72,0.38)*0.38;
+      sampledDiffuseColor.rgb+=wet*gl*smoothstep(0.04,0.26,lum)*vec3(1.0,0.72,0.38)*0.50;
       diffuseColor*=sampledDiffuseColor;`);
   };
   var cyl=new T.Mesh(geom,mt); cyl.position.y=yTop-H/2; cyl.renderOrder=-2; g.add(cyl);
-  new T.TextureLoader().load('./media/pano.jpg?v=3fc6bcac78',function(t){
+  /* water carries on below the bottom of the photographed band: without this the flat
+     dome colour shows through as a pale slab at the foot of the frame */
+  var skMat=new T.MeshBasicMaterial({color:0x2e2c28,side:T.BackSide,fog:false,depthWrite:false});
+  var skirt=new T.Mesh(new T.CylinderGeometry(Rr,Rr,H*1.4,64,1,true,0,Math.PI*2),skMat);
+  skirt.position.y=(yTop-H)-H*0.7; skirt.renderOrder=-2; g.add(skirt);
+  new T.TextureLoader().load('./media/seaview.jpg?v=3986f73c95',function(t){
     t.colorSpace=T.SRGBColorSpace; t.wrapS=T.RepeatWrapping; t.anisotropy=4;
     mt.map=t; mt.needsUpdate=true;
+    /* the skirt stays a flat colour taken from the foot of the photograph: sampling the
+       texture down there pulled a strip of sky into the bottom of the frame */
   });
+  /* the Stanley Bridge, the photograph on a flat card in front of the backdrop. on the curved
+     backdrop its deck bent and crawled as the camera turned; a flat card holds it still. */
+  var bmat=new T.MeshBasicMaterial({transparent:true,fog:false,depthWrite:false,side:T.DoubleSide});
+  var bcard=new T.Mesh(new T.PlaneGeometry(118.0,27.02),bmat);
+  bcard.position.set(0,10.40,-148.4); bcard.renderOrder=-1.5;
+  /* the photograph will not cut out of its own sunset sky without a pale rectangle coming with
+     it, so the bridge is held back rather than shipped as a pasted band */
+  bcard.visible=false; bcard.userData.walkOnly=false; window.__bcard=bcard; /* kept out of the
+     scene until its sky can be cut away cleanly */
+  new T.TextureLoader().load('./media/bridge.png?v=b2ad207ed2',function(t){
+    t.colorSpace=T.SRGBColorSpace; t.anisotropy=4; bmat.map=t; bmat.needsUpdate=true;
+  });
+  /* the bay crossing is painted into the backdrop itself (media/seaview.jpg): a flat
+     silhouette cannot wobble the way a mesh or a photograph on a card did. */
   /* cars on the bridge road */
   var bodies=[['#2b2f36','#121418'],['#8c2f26','#3c1411'],['#d7d4cc','#8a877f'],['#1e3552','#0d1a2a'],['#c9a24a','#6a5420'],['#222','#0a0a0a']];
   var road=SEAV.eye-(SEAV.roadV-SEAV.horizonV)*H;
@@ -1857,7 +1943,7 @@ function walkEnter(){
   WALK.active=true;
   WALK.ui.forEach(function(n){ n.style.display=''; });
   st.host.classList.add('walking');
-  st.scene.traverse(function(o){ if(o.userData&&o.userData.walkOnly) o.visible=true; });
+  st.scene.traverse(function(o){ if(o.userData&&o.userData.walkOnly&&!o.userData.keepHidden) o.visible=true; });
   st.camera.fov=WALK.fov; st.camera.near=0.06; st.camera.updateProjectionMatrix();
   walkApply(); st.camera.updateMatrixWorld(true);
 }
@@ -1977,7 +2063,7 @@ function setView(v){
   var was=st.view, toBal=(v==='balcony');
   if(toBal) v='walk';
   st.view=(v==='meet'||v==='walk')?v:'all';
-  if(toBal){ WALK.x=1.55; WALK.z=-6.7; WALK.yaw=0; WALK.pitch=-0.15; }
+  if(toBal){ WALK.x=0.55; WALK.z=-6.9; WALK.yaw=0; WALK.pitch=-0.15; }
   if(st.ready){
     if(was==='walk'&&st.view!=='walk') walkLeave();
     if(st.view==='walk') walkEnter();
@@ -2012,7 +2098,9 @@ function mountNow(host,castData){
   st.scene.fog=new T.Fog('#33455c',26,120);
 
   var w=host.clientWidth||390, h=host.clientHeight||470;
+  window.__scene=st.scene;
   st.camera=new T.PerspectiveCamera(qn('fov',37),w/Math.max(1,h),0.1,260);
+  window.__cam=st.camera;
 
   st.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:true});
   st.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
