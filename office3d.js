@@ -1162,8 +1162,8 @@ function buildMeetingRoom(){
   [-1.1,0,1.1].forEach(function(o){
     var cord=boxMesh(0.012,0.74,0.012,mat('#15171a',0.6)); cord.position.set(o,2.48,0); pend.add(cord);
   });
-  var pl=new T.PointLight('#ffc27a',5.2,7.5,2.0); pl.position.set(0,1.92,0); pend.add(pl);
-  var pl2=new T.PointLight('#ffd8a8',2.2,6.0,2.0); pl2.position.set(0,2.60,0.2); pend.add(pl2);
+  var pl=new T.PointLight('#ffb877',4.2,7.5,2.0); pl.position.set(0,1.92,0); pend.add(pl);
+  var pl2=new T.PointLight('#ffc08a',1.8,6.0,2.0); pl2.position.set(0,2.60,0.2); pend.add(pl2);
   var gl2=new T.Mesh(new T.PlaneGeometry(2.6,1.8),glowMat('#ffb066',0.10));
   gl2.rotation.x=-Math.PI/2; gl2.position.y=0.02; pend.add(gl2);
   g.add(pend);
@@ -1494,8 +1494,8 @@ function buildFloor(){
 /* ---------------------------------------------------------------- lights */
 function addLights(){
   var g=new T.Group();
-  var hemi=new T.HemisphereLight('#b9d2f2','#1b1d26',0.80); g.add(hemi);
-  var sun=new T.DirectionalLight('#dbe6f5',2.05);
+  var hemi=new T.HemisphereLight('#c98a5e','#120d0b',0.34); g.add(hemi);
+  var sun=new T.DirectionalLight('#ff9a4e',1.65);
   sun.position.set(7.0,8.0,-12.0); sun.target.position.set(-0.4,0,1.6);
   sun.castShadow=true;
   sun.shadow.mapSize.set(2048,2048);
@@ -1504,16 +1504,16 @@ function addLights(){
   sun.shadow.camera.top=9.5; sun.shadow.camera.bottom=-9.5;
   sun.shadow.bias=-0.0007; sun.shadow.normalBias=0.020;
   g.add(sun); g.add(sun.target);
-  var fill=new T.DirectionalLight('#8fb4e8',1.70);
+  var fill=new T.DirectionalLight('#ff8a4a',0.85);
   fill.position.set(2.0,5.0,12.0); g.add(fill);
-  var rim=new T.DirectionalLight('#9cc0f2',1.55);
+  var rim=new T.DirectionalLight('#ffae6a',0.95);
   rim.position.set(-9.0,4.4,-3.0); g.add(rim);
   /* warm bounce off the lit floor, so the interior is warm against the cool outside */
-  var warm=new T.PointLight('#ffc07a',9.5,17,2.0); warm.position.set(0,2.05,1.9); g.add(warm);
-  var warm2=new T.PointLight('#ffd0a0',7.2,13,2.0); warm2.position.set(0,2.2,-1.4); g.add(warm2);
-  var warm3=new T.PointLight('#ffb877',5.0,11,2.0); warm3.position.set(0,2.2,4.3); g.add(warm3);
-  var deckL=new T.PointLight('#ffc78e',4.2,7.5,2.0); deckL.position.set(-0.7,1.75,-7.1); g.add(deckL);
-  var deckL2=new T.PointLight('#ffd9b0',4.0,6.5,2.0); deckL2.position.set(1.5,1.55,-6.2); g.add(deckL2);
+  var warm=new T.PointLight('#ffb066',7.4,17,2.0); warm.position.set(0,2.05,1.9); g.add(warm);
+  var warm2=new T.PointLight('#ffbe86',5.6,13,2.0); warm2.position.set(0,2.2,-1.4); g.add(warm2);
+  var warm3=new T.PointLight('#ffa862',3.9,11,2.0); warm3.position.set(0,2.2,4.3); g.add(warm3);
+  var deckL=new T.PointLight('#ffb877',3.6,7.5,2.0); deckL.position.set(-0.7,1.75,-7.1); g.add(deckL);
+  var deckL2=new T.PointLight('#ffc490',3.4,6.5,2.0); deckL2.position.set(1.5,1.55,-6.2); g.add(deckL2);
   return g;
 }
 
@@ -1670,7 +1670,7 @@ function buildSeaView(){
       diffuseColor*=sampledDiffuseColor;`);
   };
   var cyl=new T.Mesh(geom,mt); cyl.position.y=yTop-H/2; cyl.renderOrder=-2; g.add(cyl);
-  new T.TextureLoader().load('./media/seaview.jpg?v=504144f1db',function(t){
+  new T.TextureLoader().load('./media/seaview.jpg?v=51106cd103',function(t){
     t.colorSpace=T.SRGBColorSpace; t.wrapS=T.RepeatWrapping; t.repeat.x=-1; t.offset.x=1; t.anisotropy=4;
     mt.map=t; mt.needsUpdate=true;
   });
@@ -2041,7 +2041,7 @@ function mountNow(host,castData){
   st.renderer.shadowMap.enabled=true;
   st.renderer.shadowMap.type=T.PCFSoftShadowMap;
   st.renderer.toneMapping=T.ACESFilmicToneMapping;
-  st.renderer.toneMappingExposure=1.34;
+  st.renderer.toneMappingExposure=1.02;
   st.renderer.outputColorSpace=T.SRGBColorSpace;
   var cv=st.renderer.domElement;
   cv.className='scene3d-canvas';
