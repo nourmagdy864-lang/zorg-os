@@ -518,7 +518,14 @@ function glassTex(){
     x.beginPath(); x.moveTo(-10,h*0.80); x.lineTo(w+10,h*0.18); x.stroke();
   });
 }
-var GLASS=null;
+var GLASS=null, RAILG=null;
+/* the balcony rail glass is outdoors, against a sunset: it has to be near-clear or it
+   washes the sky behind it into a pale panel */
+function railGlassMat(){
+  if(!RAILG) RAILG=new T.MeshBasicMaterial({color:0xa8c6d6,transparent:true,opacity:0.05,
+    depthWrite:false,side:T.DoubleSide});
+  return RAILG;
+}
 function glassMat(){
   if(!GLASS) GLASS=new T.MeshBasicMaterial({map:TX.glass,transparent:true,opacity:0.22,
     depthWrite:false,side:T.DoubleSide});
@@ -631,7 +638,7 @@ function buildBalcony(){
   g.add(addBox(g,w+0.3,0.42,0.24,cx,-0.24,BAL.z0-0.06,mat('#1d1a17',0.9)));
   g.add(addBox(g,0.24,0.42,d,cx,0,R.z0,mat('#1d1a17',0.9)));
   /* railing: posts + glass + timber cap */
-  var postM=mat('#15181a',0.45,0.5), capM=mat('#1f2429',0.42,0.7);
+  var postM=mat('#15181a',0.55,0.4), capM=mat('#1f2429',0.72,0.28);
   function rail(x0,z0,x1,z1){
     var len=Math.sqrt(Math.pow(x1-x0,2)+Math.pow(z1-z0,2));
     var n=Math.max(1,Math.round(len/1.6));
@@ -639,7 +646,7 @@ function buildBalcony(){
       var px=x0+(x1-x0)*i/n, pz=z0+(z1-z0)*i/n;
       g.add(addBox(g,0.055,1.02,0.055,px,0.51,pz,postM));
     }
-    var gl=new T.Mesh(new T.PlaneGeometry(len,0.90),glassMat());
+    var gl=new T.Mesh(new T.PlaneGeometry(len,0.90),railGlassMat());
     gl.position.set((x0+x1)/2,0.50,(z0+z1)/2);
     gl.rotation.y=Math.atan2(x1-x0,z1-z0)+Math.PI/2; gl.userData.glassPanel=true; g.add(gl);
     /* thin dark balusters: the silhouette the balcony view needs under the top rail */
@@ -1505,7 +1512,7 @@ function addLights(){
   var warm=new T.PointLight('#ffc07a',9.5,17,2.0); warm.position.set(0,2.05,1.9); g.add(warm);
   var warm2=new T.PointLight('#ffd0a0',7.2,13,2.0); warm2.position.set(0,2.2,-1.4); g.add(warm2);
   var warm3=new T.PointLight('#ffb877',5.0,11,2.0); warm3.position.set(0,2.2,4.3); g.add(warm3);
-  var deckL=new T.PointLight('#ffc78e',7.0,7.5,2.0); deckL.position.set(-0.7,1.75,-7.1); g.add(deckL);
+  var deckL=new T.PointLight('#ffc78e',4.2,7.5,2.0); deckL.position.set(-0.7,1.75,-7.1); g.add(deckL);
   var deckL2=new T.PointLight('#ffd9b0',4.0,6.5,2.0); deckL2.position.set(1.5,1.55,-6.2); g.add(deckL2);
   return g;
 }
@@ -1607,7 +1614,7 @@ function fitCamera(animate){
    a real photograph of Stanley Bridge wrapped on a big cylinder around the balcony, so it holds
    its perspective as you turn your head. the water ripples and glints in a shader, and cars
    drive across the bridge road. */
-var SEAV={ R:45, span:1.75, aspect:2800/2074, horizonV:0.627, roadV:0.672, group:null, uT:{value:0}, cars:[], eye:1.5 };
+var SEAV={ R:45, span:1.5625, aspect:2500/2074, horizonV:0.627, roadV:0.672, group:null, uT:{value:0}, cars:[], eye:1.5 };
 function carTex(body){
   return tex(96,40,function(x,w,h){
     x.clearRect(0,0,w,h);
@@ -1629,8 +1636,8 @@ function buildSeaView(){
   /* the sky and water that carry on past the photograph, all the way round */
   var bgc=document.createElement('canvas'); bgc.width=8; bgc.height=256; var bx=bgc.getContext('2d');
   var gr=bx.createLinearGradient(0,0,0,256);
-  gr.addColorStop(0.00,'#16233a'); gr.addColorStop(0.30,'#2c4264'); gr.addColorStop(0.47,'#6d86a8');
-  gr.addColorStop(0.50,'#7f98ac'); gr.addColorStop(0.505,'#2a6670'); gr.addColorStop(0.53,'#0a1c22'); gr.addColorStop(0.62,'#070f12'); gr.addColorStop(1.0,'#040809');
+  gr.addColorStop(0.00,'#2b1a2c'); gr.addColorStop(0.14,'#3d2634'); gr.addColorStop(0.283,'#5c312b');
+  gr.addColorStop(0.40,'#6b3a2c'); gr.addColorStop(0.50,'#5a3a30'); gr.addColorStop(0.56,'#17121f'); gr.addColorStop(1.0,'#07060c');
   bx.fillStyle=gr; bx.fillRect(0,0,8,256);
   var bt=new T.CanvasTexture(bgc); bt.colorSpace=T.SRGBColorSpace;
   var dome=new T.Mesh(new T.SphereGeometry(170,24,16),new T.MeshBasicMaterial({map:bt,side:T.BackSide,fog:false,depthWrite:false}));
@@ -1656,15 +1663,58 @@ function buildSeaView(){
       float lum=dot(sampledDiffuseColor.rgb,vec3(0.3,0.5,0.2));
       float gl=pow(max(0.0,sin(q.x*900.0+uT*2.3)*sin(vv*420.0-uT*1.7+q.x*260.0)),10.0);
       sampledDiffuseColor.rgb+=wet*gl*smoothstep(0.08,0.3,lum)*vec3(1.0,0.80,0.58)*0.5;
-      float ef=smoothstep(0.0,0.05,vMapUv.x)*(1.0-smoothstep(0.95,1.0,vMapUv.x));
+      float ef=smoothstep(0.0,0.065,vMapUv.x)*(1.0-smoothstep(0.935,1.0,vMapUv.x));
       sampledDiffuseColor.a*=ef;
       diffuseColor*=sampledDiffuseColor;`);
   };
   var cyl=new T.Mesh(geom,mt); cyl.position.y=yTop-H/2; cyl.renderOrder=-2; g.add(cyl);
-  new T.TextureLoader().load('./media/seaview.jpg',function(t){
+  new T.TextureLoader().load('./media/seaview.jpg?v=cca2dccc21',function(t){
     t.colorSpace=T.SRGBColorSpace; t.wrapS=T.RepeatWrapping; t.repeat.x=-1; t.offset.x=1; t.anisotropy=4;
     mt.map=t; mt.needsUpdate=true;
   });
+  /* the rest of the turn: a painted panorama that carries the photograph right round the balcony.
+     same radius, same height, same horizon, so the two meet edge to edge with nothing in between. */
+  (function(){
+    /* it runs 0.10 rad past the photograph at each end, so the photograph's own edge fade
+       lands on more panorama instead of on the sky dome */
+    var OV=0.10, base=Math.PI+SEAV.span/2, full=Math.PI*2-SEAV.span;
+    var th0=base-OV, thLen=full+OV*2, segs=130;
+    var pos=[],uvs=[],idx=[];
+    for(var i=0;i<=segs;i++){
+      var tt=i/segs, th=th0+thLen*tt;
+      var Rq=Rr-0.7, px=Rq*Math.sin(th), pz=Rq*Math.cos(th);
+      var u=(th-base)/full;
+      pos.push(px,yTop-H,pz); uvs.push(u,0);
+      pos.push(px,yTop,pz);   uvs.push(u,1);
+    }
+    for(var i=0;i<segs;i++){ var a=i*2,b=a+1,c=a+2,d=a+3; idx.push(a,b,c, b,d,c); }
+    var pg=new T.BufferGeometry();
+    pg.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    pg.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
+    pg.setIndex(idx); pg.computeVertexNormals();
+    var pm=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,depthWrite:false});
+    pm.onBeforeCompile=function(sh){
+      sh.uniforms.uT=SEAV.uT;
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uT;')
+      .replace('#include <map_fragment>',`
+        vec2 q=vMapUv;
+        float vv=1.0-q.y;
+        float wet=smoothstep(0.632,0.660,vv)*(1.0-smoothstep(0.718,0.750,vv));
+        float w1=sin(q.x*760.0+uT*1.1+vv*40.0), w2=sin(q.x*300.0-uT*0.7+vv*90.0);
+        vec2 q2=q;
+        q2.x+=wet*(w1*0.0016+w2*0.0011);
+        q2.y+=wet*sin(q.x*210.0+uT*0.9)*0.0012;
+        vec4 sampledDiffuseColor=texture2D(map,q2);
+        float shimmer=sin(q.x*90.0+uT*0.6+vv*40.0)*sin(vv*30.0-uT*0.4);
+        sampledDiffuseColor.rgb*=1.0+wet*shimmer*0.05;
+        diffuseColor*=sampledDiffuseColor;`);
+    };
+    var pmesh=new T.Mesh(pg,pm); pmesh.renderOrder=-3; g.add(pmesh);
+    new T.TextureLoader().load('./media/pano.jpg',function(t){
+      t.colorSpace=T.SRGBColorSpace; t.anisotropy=4; t.wrapS=T.MirroredRepeatWrapping; t.wrapT=T.ClampToEdgeWrapping;
+      pm.map=t; pm.needsUpdate=true;
+    });
+  })();
   /* cars on the bridge road */
   var bodies=[['#2b2f36','#121418'],['#8c2f26','#3c1411'],['#d7d4cc','#8a877f'],['#1e3552','#0d1a2a'],['#c9a24a','#6a5420'],['#222','#0a0a0a']];
   var road=SEAV.eye-(SEAV.roadV-SEAV.horizonV)*H;
