@@ -1,14 +1,22 @@
-# Media credits
+# Image and media credits
 
-## media/seaview.jpg, media/pano.jpg
+- `media/pano.jpg` - built by `plate/mkpano.py` from:
+  - Sky and sea: Pexels photo 5795825, "Endless ocean under colorful sky at sunset",
+    https://www.pexels.com/photo/endless-ocean-under-colorful-sky-at-sunset-5795825/
+    used as the photograph itself, unmodified in colour, mapped as a 360 dome.
+  - The Stanley Bridge, Alexandria: Pexels photo 17408308,
+    https://www.pexels.com/photo/view-of-the-stanley-bridge-in-alexandria-egypt-17408308/
+- Pexels photo 11927608, https://www.pexels.com/photo/dramatic-sunset-at-sea-11927608/
+  was used earlier as a colour reference only. It is not in the shipped scene.
 
-`seaview.jpg` is a crop and colour grade of Pexels photo 17408308,
-"View of the Stanley Bridge in Alexandria, Egypt".
+## Portfolio wall (meeting room)
 
-- Source: https://www.pexels.com/photo/view-of-the-stanley-bridge-in-alexandria-egypt-17408308/
-- Licence: Pexels Licence (https://www.pexels.com/license/). Free to use, no attribution required.
-- Changes made: cropped, resized, colour-graded to dusk.
+`media/work/f1.jpg` .. `f5.jpg` are screenshots of our own shipped work, plus one poster
+composition made from them. `media/work/reel.jpg` is a frame sheet cut from our own demo
+recording of the Bariq site and drives the meeting-room screen as a looping canvas sequence.
 
-`pano.jpg` is an original painted panorama generated for this scene. It continues the
-photograph's own sky and water colours around the rest of the balcony, so the two meet
-without a seam. No third-party imagery is used in it.
+- https://bariq-dental-demo.surge.sh
+- https://nar-smouha.surge.sh/
+- https://smile-care-demo-eg.surge.sh
+- https://nourmagdy864-lang.github.io/zorg-site/
+- https://nourmagdy864-lang.github.io/zorg-portfolio/

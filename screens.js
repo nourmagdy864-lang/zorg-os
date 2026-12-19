@@ -7,8 +7,26 @@ var AMB='#E8A45F', GRN='#8CC6A2', BLU='#8FB4E8';
 function R(x,a,b,c,d,col,al){ if(al!=null) x.globalAlpha=al; x.fillStyle=col; x.fillRect(a,b,c,d); if(al!=null) x.globalAlpha=1; }
 function noise(n){ var s=Math.sin(n*127.1)*43758.5453; return s-Math.floor(s); }
 
+/* our own shipped work, as a looping frame sequence: the meeting-room screen.
+   a canvas sequence rather than a video texture, so it cannot fail to autoplay on mobile. */
+var WORK={img:null,cols:6,rows:7};
+(function(){ var im=new Image(); im.onload=function(){WORK.img=im;}; im.src='./media/work/reel.jpg'; })();
+
 /* every window is designed on a 320x200 grid and scaled */
 function draw(x,w,h,kind,t,seed){
+  if(kind==='work'){
+    x.save(); x.setTransform(1,0,0,1,0,0);
+    x.fillStyle='#0a0e14'; x.fillRect(0,0,w,h);
+    var im=WORK.img;
+    if(im&&im.width){
+      var cw=im.width/WORK.cols, chh=im.height/WORK.rows;
+      var n=WORK.cols*WORK.rows, i=Math.floor(t*10)%n;
+      var sx=(i%WORK.cols)*cw, sy=Math.floor(i/WORK.cols)*chh;
+      var sc=Math.max(w/cw,h/chh), dw=cw*sc, dh=chh*sc;
+      x.drawImage(im,sx,sy,cw,chh,(w-dw)/2,(h-dh)/2,dw,dh);
+    }
+    x.restore(); return;
+  }
   x.save();
   x.setTransform(w/320,0,0,h/200,0,0);
   seed=seed||0;

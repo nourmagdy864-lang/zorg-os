@@ -498,7 +498,7 @@ function initTex(){
   TX.mark=wordmarkTex();
   TX.posters=[posterTex(0),posterTex(1),posterTex(2),posterTex(3)];
   TX.screens={};
-  ['dash','code','chat','grid','vid','ui','doc'].forEach(function(k){
+  ['dash','code','chat','grid','vid','ui','doc','work'].forEach(function(k){
     TX.screens[k]=screenTex(k, k==='code'?'#8CC6A2':(k==='grid'?'#E8A45F':COL.amber));
   });
 }
@@ -527,7 +527,9 @@ function railGlassMat(){
   return RAILG;
 }
 function glassMat(){
-  if(!GLASS) GLASS=new T.MeshBasicMaterial({map:TX.glass,transparent:true,opacity:0.22,
+  /* the balcony view looks out through these panes: any tint at all reads as a vertical band
+     across the sky, so they are near-clear and carry no texture */
+  if(!GLASS) GLASS=new T.MeshBasicMaterial({color:new T.Color('#cfe0ee'),transparent:true,opacity:0.05,
     depthWrite:false,side:T.DoubleSide});
   return GLASS;
 }
@@ -1148,7 +1150,7 @@ function buildMeetingRoom(){
   /* the big screen on the wall */
   var tv=new T.Group(); tv.position.set(MR.x0+0.06,1.50,cz); tv.rotation.y=Math.PI/2;
   var tvb=boxMesh(1.62,0.94,0.05,mat('#0c0e10',0.4,0.3)); tv.add(tvb);
-  var tvs=new T.Mesh(new T.PlaneGeometry(1.54,0.86),new T.MeshBasicMaterial({map:TX.screens.dash}));
+  var tvs=new T.Mesh(new T.PlaneGeometry(1.54,0.86),new T.MeshBasicMaterial({map:TX.screens.work}));
   tvs.position.z=0.028; tv.add(tvs);
   var tvg=new T.Mesh(new T.PlaneGeometry(2.2,1.4),glowMat('#ffb877',0.16));
   tvg.position.z=0.06; tv.add(tvg);
@@ -1162,8 +1164,8 @@ function buildMeetingRoom(){
   [-1.1,0,1.1].forEach(function(o){
     var cord=boxMesh(0.012,0.74,0.012,mat('#15171a',0.6)); cord.position.set(o,2.48,0); pend.add(cord);
   });
-  var pl=new T.PointLight('#ffb877',4.2,7.5,2.0); pl.position.set(0,1.92,0); pend.add(pl);
-  var pl2=new T.PointLight('#ffc08a',1.8,6.0,2.0); pl2.position.set(0,2.60,0.2); pend.add(pl2);
+  var pl=new T.PointLight('#ffe2c4',3.6,7.5,2.0); pl.position.set(0,1.92,0); pend.add(pl);
+  var pl2=new T.PointLight('#ffe8d4',1.6,6.0,2.0); pl2.position.set(0,2.60,0.2); pend.add(pl2);
   var gl2=new T.Mesh(new T.PlaneGeometry(2.6,1.8),glowMat('#ffb066',0.10));
   gl2.rotation.x=-Math.PI/2; gl2.position.y=0.02; pend.add(gl2);
   g.add(pend);
@@ -1171,8 +1173,29 @@ function buildMeetingRoom(){
   /* whiteboard on the meeting-room side of the left wall */
   var wb=new T.Mesh(new T.PlaneGeometry(1.10,0.66),new T.MeshStandardMaterial({map:TX.board,roughness:0.35}));
   wb.position.set(MR.x1-0.05,1.62,cz+0.20); wb.rotation.y=-Math.PI/2; g.add(wb);
+  /* our own shipped work, framed on the back wall: sites we built, a poster, the phone layouts */
+  var wallZ=MR.z0+0.045;
+  function piece(file,w,h,x,y){
+    var grp=new T.Group(); grp.position.set(x,y,wallZ);
+    grp.add(boxMesh(w+0.075,h+0.075,0.04,mat('#111316',0.55,0.25)));
+    var m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({color:0xffffff,roughness:0.6,metalness:0.0}));
+    m.position.z=0.024; grp.add(m);
+    new T.TextureLoader().load('./media/work/'+file,function(t){
+      t.colorSpace=T.SRGBColorSpace; t.anisotropy=4;
+      m.material.map=t; m.material.emissiveMap=t; m.material.emissive=new T.Color('#ffffff');
+      m.material.emissiveIntensity=0.24; m.material.needsUpdate=true;
+    });
+    g.add(grp); return grp;
+  }
+  piece('f1.jpg',0.98,0.61,-2.05,1.72);
+  piece('f2.jpg',0.98,0.61,-0.92,1.72);
+  piece('f3.jpg',0.58,0.84,0.05,1.70);
+  piece('f4.jpg',0.38,0.68,0.86,1.72);
+  piece('f5.jpg',0.38,0.68,1.34,1.72);
+
   return g;
 }
+
 
 /* ---------------------------------------------------------------- lounge / counter */
 function buildCounter(){
@@ -1228,7 +1251,7 @@ function buildCounter(){
   /* under-counter fridge */
   var fr=boxMesh(0.56,0.72,0.56,mat('#23282c',0.5,0.3)); fr.position.set(x,0.36,z+0.66); g.add(fr);
   g.add(plant(x-0.10,z+0.98,0.5));
-  var pl=new T.PointLight('#ffcf9a',1.8,4.2,2.0); pl.position.set(x-0.55,1.55,z); g.add(pl);
+  var pl=new T.PointLight('#ffe4cc',1.7,4.2,2.0); pl.position.set(x-0.55,1.55,z); g.add(pl);
   g.add(contact(0,0.004,0,0.1,0.1,0));
   return g;
 }
@@ -1256,9 +1279,9 @@ function buildLounge(){
   g.add(sofa(-2.10,3.30,0));
   g.add(coffeeTable(-2.05,4.45));
   g.add(floorLamp(-2.72,4.80));
-  var pl=new T.PointLight('#ffc98a',3.4,6.0,2.0); pl.position.set(-2.66,1.62,4.72); g.add(pl);
-  var pl2=new T.PointLight('#ffd7ae',2.6,6.0,2.0); pl2.position.set(-1.95,1.95,3.35); g.add(pl2);
-  var pl3=new T.PointLight('#ffc07a',2.0,5.0,2.0); pl3.position.set(-1.30,1.15,4.60); g.add(pl3);
+  var pl=new T.PointLight('#ffe2c2',2.9,6.0,2.0); pl.position.set(-2.66,1.62,4.72); g.add(pl);
+  var pl2=new T.PointLight('#ffe8d6',2.3,6.0,2.0); pl2.position.set(-1.95,1.95,3.35); g.add(pl2);
+  var pl3=new T.PointLight('#ffdcc0',1.8,5.0,2.0); pl3.position.set(-1.30,1.15,4.60); g.add(pl3);
   g.add(plant(-2.80,1.85,0.5));
   return g;
 }
@@ -1494,26 +1517,27 @@ function buildFloor(){
 /* ---------------------------------------------------------------- lights */
 function addLights(){
   var g=new T.Group();
-  var hemi=new T.HemisphereLight('#c98a5e','#120d0b',0.34); g.add(hemi);
-  var sun=new T.DirectionalLight('#ff9a4e',1.65);
-  sun.position.set(7.0,8.0,-12.0); sun.target.position.set(-0.4,0,1.6);
+  var hemi=new T.HemisphereLight('#8ea2bc','#3a2a1e',0.30); g.add(hemi);
+  var sun=new T.DirectionalLight('#ffab63',2.25);
+  sun.position.set(34.0,9.0,7.0); sun.target.position.set(-0.4,0,-2.0);
   sun.castShadow=true;
   sun.shadow.mapSize.set(2048,2048);
-  sun.shadow.camera.near=2; sun.shadow.camera.far=42;
+  sun.shadow.camera.near=2; sun.shadow.camera.far=60;
   sun.shadow.camera.left=-9.5; sun.shadow.camera.right=9.5;
   sun.shadow.camera.top=9.5; sun.shadow.camera.bottom=-9.5;
   sun.shadow.bias=-0.0007; sun.shadow.normalBias=0.020;
   g.add(sun); g.add(sun.target);
-  var fill=new T.DirectionalLight('#ff8a4a',0.85);
-  fill.position.set(2.0,5.0,12.0); g.add(fill);
-  var rim=new T.DirectionalLight('#ffae6a',0.95);
+  /* cool sky fill in the shadow side: nothing in shadow goes orange */
+  var fill=new T.DirectionalLight('#8aa6cc',0.55);
+  fill.position.set(-14.0,10.0,10.0); g.add(fill);
+  var rim=new T.DirectionalLight('#ffd0a0',0.85);
   rim.position.set(-9.0,4.4,-3.0); g.add(rim);
-  /* warm bounce off the lit floor, so the interior is warm against the cool outside */
-  var warm=new T.PointLight('#ffb066',7.4,17,2.0); warm.position.set(0,2.05,1.9); g.add(warm);
-  var warm2=new T.PointLight('#ffbe86',5.6,13,2.0); warm2.position.set(0,2.2,-1.4); g.add(warm2);
-  var warm3=new T.PointLight('#ffa862',3.9,11,2.0); warm3.position.set(0,2.2,4.3); g.add(warm3);
-  var deckL=new T.PointLight('#ffb877',3.6,7.5,2.0); deckL.position.set(-0.7,1.75,-7.1); g.add(deckL);
-  var deckL2=new T.PointLight('#ffc490',3.4,6.5,2.0); deckL2.position.set(1.5,1.55,-6.2); g.add(deckL2);
+  /* the room's own warm-white light, bounced off the floor and the ceiling */
+  var warm=new T.PointLight('#ffe4c8',5.2,17,2.0); warm.position.set(0,2.05,1.9); g.add(warm);
+  var warm2=new T.PointLight('#ffe8d2',4.2,13,2.0); warm2.position.set(0,2.2,-1.4); g.add(warm2);
+  var warm3=new T.PointLight('#ffe0c0',3.0,11,2.0); warm3.position.set(0,2.2,4.3); g.add(warm3);
+  var deckL=new T.PointLight('#ffd7b0',2.6,7.5,2.0); deckL.position.set(-0.7,1.75,-7.1); g.add(deckL);
+  var deckL2=new T.PointLight('#ffdcbc',2.4,6.5,2.0); deckL2.position.set(1.5,1.55,-6.2); g.add(deckL2);
   return g;
 }
 
@@ -1614,7 +1638,7 @@ function fitCamera(animate){
    a real photograph of Stanley Bridge wrapped on a big cylinder around the balcony, so it holds
    its perspective as you turn your head. the water ripples and glints in a shader, and cars
    drive across the bridge road. */
-var SEAV={ R:45, span:1.5625, aspect:2500/2074, horizonV:0.627, roadV:0.672, group:null, uT:{value:0}, cars:[], eye:1.5 };
+var SEAV={ R:45, aspect:8192/1900, horizonV:0.5547, roadV:0.585, group:null, uT:{value:0}, cars:[], eye:1.5, H:0 };
 function carTex(body){
   return tex(96,40,function(x,w,h){
     x.clearRect(0,0,w,h);
@@ -1636,16 +1660,16 @@ function buildSeaView(){
   /* the sky and water that carry on past the photograph, all the way round */
   var bgc=document.createElement('canvas'); bgc.width=8; bgc.height=256; var bx=bgc.getContext('2d');
   var gr=bx.createLinearGradient(0,0,0,256);
-  gr.addColorStop(0.00,'#2b1a2c'); gr.addColorStop(0.14,'#3d2634'); gr.addColorStop(0.283,'#5c312b');
-  gr.addColorStop(0.40,'#6b3a2c'); gr.addColorStop(0.50,'#5a3a30'); gr.addColorStop(0.56,'#17121f'); gr.addColorStop(1.0,'#07060c');
+  gr.addColorStop(0.00,'#050b16'); gr.addColorStop(0.50,'#132a44'); gr.addColorStop(0.62,'#0e2233'); gr.addColorStop(1.0,'#071219');
   bx.fillStyle=gr; bx.fillRect(0,0,8,256);
   var bt=new T.CanvasTexture(bgc); bt.colorSpace=T.SRGBColorSpace;
   var dome=new T.Mesh(new T.SphereGeometry(170,24,16),new T.MeshBasicMaterial({map:bt,side:T.BackSide,fog:false,depthWrite:false}));
   dome.renderOrder=-3; dome.position.y=SEAV.eye; g.add(dome);
   /* the photograph */
-  var Rr=SEAV.R, arc=Rr*SEAV.span, H=arc/SEAV.aspect;
+  var Rr=SEAV.R, arc=2*Math.PI*Rr, H=arc/SEAV.aspect;
+  SEAV.H=H;
   var yTop=SEAV.eye+SEAV.horizonV*H;
-  var geom=new T.CylinderGeometry(Rr,Rr,H,64,1,true,Math.PI-SEAV.span/2,SEAV.span);
+  var geom=new T.CylinderGeometry(Rr,Rr,H,128,1,true,0,Math.PI*2);
   var mt=new T.MeshBasicMaterial({color:0xffffff,side:T.BackSide,fog:false,transparent:true,depthWrite:false});
   mt.onBeforeCompile=function(sh){
     sh.uniforms.uT=SEAV.uT;
@@ -1653,75 +1677,26 @@ function buildSeaView(){
     .replace('#include <map_fragment>',`
       vec2 q=vMapUv;
       float vv=1.0-q.y;
-      /* the sunset grade turns the sea warm, so the old blueness test froze it:
-         take the water band by height instead, and keep the motion low-frequency
-         so nothing corrugates */
-      float wet=smoothstep(0.700,0.716,vv)*(1.0-smoothstep(0.762,0.778,vv));
+      float wet=smoothstep(0.556,0.575,vv)*(1.0-smoothstep(0.80,0.95,vv));
       vec2 q2=q;
-      q2.x+=wet*(sin(q.x*220.0+uT*1.1)*0.0022+sin(q.x*95.0-uT*0.8+vv*60.0)*0.0015);
-      q2.y+=wet*sin(q.x*140.0+uT*1.4)*0.0012;
+      q2.x+=wet*sin(q.x*900.0+uT*1.4+vv*70.0)*0.0009;
+      q2.y+=wet*sin(q.x*520.0-uT*1.1)*0.0011;
       vec4 sampledDiffuseColor=texture2D(map,q2);
       float lum=dot(sampledDiffuseColor.rgb,vec3(0.3,0.5,0.2));
-      float gl=pow(max(0.0,sin(q.x*420.0+uT*1.9)*sin(vv*160.0-uT*1.5+q.x*90.0)),6.0);
-      sampledDiffuseColor.rgb+=wet*gl*smoothstep(0.10,0.34,lum)*vec3(1.0,0.80,0.58)*0.55;
-      sampledDiffuseColor.rgb*=1.0+wet*(0.10*sin(q.x*60.0+uT*0.9+vv*30.0)+0.07*sin(q.x*23.0-uT*0.6));
-      float ef=smoothstep(0.0,0.065,vMapUv.x)*(1.0-smoothstep(0.935,1.0,vMapUv.x));
-      sampledDiffuseColor.a*=ef;
+      float gl=pow(max(0.0,sin(q.x*760.0+uT*2.1)*sin(vv*300.0-uT*1.6+q.x*180.0)),12.0);
+      sampledDiffuseColor.rgb+=wet*gl*smoothstep(0.06,0.28,lum)*vec3(1.0,0.72,0.38)*0.38;
       diffuseColor*=sampledDiffuseColor;`);
   };
   var cyl=new T.Mesh(geom,mt); cyl.position.y=yTop-H/2; cyl.renderOrder=-2; g.add(cyl);
-  new T.TextureLoader().load('./media/seaview.jpg?v=51106cd103',function(t){
-    t.colorSpace=T.SRGBColorSpace; t.wrapS=T.RepeatWrapping; t.repeat.x=-1; t.offset.x=1; t.anisotropy=4;
+  new T.TextureLoader().load('./media/pano.jpg?v=3fc6bcac78',function(t){
+    t.colorSpace=T.SRGBColorSpace; t.wrapS=T.RepeatWrapping; t.anisotropy=4;
     mt.map=t; mt.needsUpdate=true;
   });
-  /* the rest of the turn: a painted panorama that carries the photograph right round the balcony.
-     same radius, same height, same horizon, so the two meet edge to edge with nothing in between. */
-  (function(){
-    /* it runs 0.10 rad past the photograph at each end, so the photograph's own edge fade
-       lands on more panorama instead of on the sky dome */
-    var OV=0.10, base=Math.PI+SEAV.span/2, full=Math.PI*2-SEAV.span;
-    var th0=base-OV, thLen=full+OV*2, segs=130;
-    var pos=[],uvs=[],idx=[];
-    for(var i=0;i<=segs;i++){
-      var tt=i/segs, th=th0+thLen*tt;
-      var Rq=Rr-0.7, px=Rq*Math.sin(th), pz=Rq*Math.cos(th);
-      var u=(th-base)/full;
-      pos.push(px,yTop-H,pz); uvs.push(u,0);
-      pos.push(px,yTop,pz);   uvs.push(u,1);
-    }
-    for(var i=0;i<segs;i++){ var a=i*2,b=a+1,c=a+2,d=a+3; idx.push(a,b,c, b,d,c); }
-    var pg=new T.BufferGeometry();
-    pg.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-    pg.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
-    pg.setIndex(idx); pg.computeVertexNormals();
-    var pm=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,depthWrite:false});
-    pm.onBeforeCompile=function(sh){
-      sh.uniforms.uT=SEAV.uT;
-      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uT;')
-      .replace('#include <map_fragment>',`
-        vec2 q=vMapUv;
-        float vv=1.0-q.y;
-        float wet=smoothstep(0.632,0.660,vv)*(1.0-smoothstep(0.718,0.750,vv));
-        float w1=sin(q.x*760.0+uT*1.1+vv*40.0), w2=sin(q.x*300.0-uT*0.7+vv*90.0);
-        vec2 q2=q;
-        q2.x+=wet*(w1*0.0016+w2*0.0011);
-        q2.y+=wet*sin(q.x*210.0+uT*0.9)*0.0012;
-        vec4 sampledDiffuseColor=texture2D(map,q2);
-        float shimmer=sin(q.x*90.0+uT*0.6+vv*40.0)*sin(vv*30.0-uT*0.4);
-        sampledDiffuseColor.rgb*=1.0+wet*shimmer*0.05;
-        diffuseColor*=sampledDiffuseColor;`);
-    };
-    var pmesh=new T.Mesh(pg,pm); pmesh.renderOrder=-3; g.add(pmesh);
-    new T.TextureLoader().load('./media/pano.jpg',function(t){
-      t.colorSpace=T.SRGBColorSpace; t.anisotropy=4; t.wrapS=T.MirroredRepeatWrapping; t.wrapT=T.ClampToEdgeWrapping;
-      pm.map=t; pm.needsUpdate=true;
-    });
-  })();
   /* cars on the bridge road */
   var bodies=[['#2b2f36','#121418'],['#8c2f26','#3c1411'],['#d7d4cc','#8a877f'],['#1e3552','#0d1a2a'],['#c9a24a','#6a5420'],['#222','#0a0a0a']];
   var road=SEAV.eye-(SEAV.roadV-SEAV.horizonV)*H;
   var carW=3.6, carH=carW*40/96;
-  for(var i=0;i<9;i++){
+  for(var i=0;i<0;i++){
     var dir=(i%2===0)?1:-1;
     var m=new T.Mesh(new T.PlaneGeometry(carW,carH),new T.MeshBasicMaterial({map:carTex(bodies[i%bodies.length]),transparent:true,depthWrite:false,fog:false}));
     m.scale.x=dir; m.renderOrder=-1;
@@ -1736,11 +1711,15 @@ function seaTick(t,dt){
   SEAV.uT.value=t;
   var Rr=SEAV.R-0.6;
   for(var i=0;i<SEAV.cars.length;i++){
-    var c=SEAV.cars[i]; c.u+=c.sp*dt; if(c.u>0.93) c.u=0.03; if(c.u<0.03) c.u=0.93;
-    var th=Math.PI+SEAV.span*(0.5-c.u);
+    var c=SEAV.cars[i]; c.u+=c.sp*dt; if(c.u>0.97) c.u=0.03; if(c.u<0.03) c.u=0.97;
+    var th=c.u*Math.PI*2;
     c.m.position.set(Rr*Math.sin(th),SEAV.road+c.dy,Rr*Math.cos(th));
     c.m.rotation.y=th+Math.PI;
-    var vis=(c.u>0.645&&c.u<0.775)?0:1;               /* they pass behind the towers */
+    /* cars only belong on the causeway that is actually in the world: fade them in and out
+       at its ends instead of letting them run round the back of the dome over open sea */
+    var vis=0;
+    if(c.u>0.335&&c.u<0.705){ vis=Math.min(1,(c.u-0.335)/0.05,(0.705-c.u)/0.05); }
+    if(c.u>0.455&&c.u<0.585) vis=0;                    /* they pass behind the towers */
     c.m.material.opacity=vis;
   }
 }
@@ -2041,7 +2020,7 @@ function mountNow(host,castData){
   st.renderer.shadowMap.enabled=true;
   st.renderer.shadowMap.type=T.PCFSoftShadowMap;
   st.renderer.toneMapping=T.ACESFilmicToneMapping;
-  st.renderer.toneMappingExposure=1.02;
+  st.renderer.toneMappingExposure=1.09;
   st.renderer.outputColorSpace=T.SRGBColorSpace;
   var cv=st.renderer.domElement;
   cv.className='scene3d-canvas';
@@ -2252,7 +2231,7 @@ if(/(\?|&)debug=1/.test(location.search||'')){
 
 var Scene3D={
   walkState:function(){ return {x:WALK.x,z:WALK.z,yaw:WALK.yaw,pitch:WALK.pitch,active:WALK.active}; },
-  walkSet:function(o){ if(o.yaw!=null) WALK.yaw=o.yaw; },
+  walkSet:function(o){ if(o.yaw!=null) WALK.yaw=o.yaw; if(o.x!=null) WALK.x=o.x; if(o.z!=null) WALK.z=o.z; if(o.pitch!=null) WALK.pitch=o.pitch; },
   mount:function(host,cast){
     Q=(function(){ try{ return new URLSearchParams(location.search||''); }catch(e){ return null; } })();
     st.pending={host:host,cast:cast}; boot();
